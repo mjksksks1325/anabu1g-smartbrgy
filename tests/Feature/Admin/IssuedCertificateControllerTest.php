@@ -340,7 +340,7 @@ it('publicly verifies a real code through HTML and JSON regardless of letter cas
         'resident_name' => 'Maria Santos',
         'purpose' => 'Employment',
         'amount_paid' => 50,
-        'issued_at' => '2026-09-16 08:30:00',
+        'issued_at' => now(),
         'issued_by' => 'Records Officer',
     ]);
 

@@ -48,16 +48,18 @@ class SecurityHeaders
     {
         // While `npm run dev` serves assets (public/hot), its origin and live-reload socket are allowed too.
         $vite = '';
+        $viteFonts = '';
         if (Vite::isRunningHot()) {
-            $origin = rtrim((string) file_get_contents(public_path('hot')));
+            $origin = rtrim((string) file_get_contents(Vite::hotFile()));
             $vite = ' '.$origin.' '.preg_replace('#^http#', 'ws', $origin);
+            $viteFonts = ' '.$origin;
         }
 
         return implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'".$vite,
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com".$vite,
-            "font-src 'self' data: https://fonts.gstatic.com",
+            "font-src 'self' data: https://fonts.gstatic.com".$viteFonts,
             "img-src 'self' data: blob:",
             "connect-src 'self'".$vite,
             'frame-src https://maps.google.com https://www.google.com',

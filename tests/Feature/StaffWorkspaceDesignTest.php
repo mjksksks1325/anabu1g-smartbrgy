@@ -3,7 +3,7 @@
 use App\Models\User;
 use App\StaffPermissions;
 
-it('loads the shared staff theme last on every staff layout', function (string $route, bool $signedIn) {
+it('loads the shared staff theme after the legacy styles on every staff layout', function (string $route, bool $signedIn) {
     if ($signedIn) {
         $this->actingAs(User::factory()->superAdmin()->create())->withSession(['auth.password_confirmed_at' => time()]);
     }
@@ -12,7 +12,8 @@ it('loads the shared staff theme last on every staff layout', function (string $
     $head = substr($content, 0, strpos($content, '</head>'));
 
     preg_match_all('/<link rel="stylesheet" href="[^"]*\/css\/([a-z0-9-]+)\.css/', $head, $sheets);
-    expect(end($sheets[1]))->toBe('staff-theme');
+    $legacySheets = array_values(array_filter($sheets[1], fn (string $name): bool => $name !== 'staff-ui'));
+    expect(end($legacySheets))->toBe('staff-theme');
 })->with([
     'workspace' => ['staff.dashboard', true],
     'iot pages' => ['staff.announcements.index', true],

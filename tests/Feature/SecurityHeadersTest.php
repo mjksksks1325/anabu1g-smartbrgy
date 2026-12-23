@@ -3,6 +3,35 @@
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Vite;
+
+test('the policy allows Vite assets and fonts only while the development server is active', function () {
+    $hotFile = tempnam(sys_get_temp_dir(), 'vite-policy-');
+    $originalHotFile = Vite::hotFile();
+    file_put_contents($hotFile, 'http://127.0.0.1:5173');
+    Vite::useHotFile($hotFile);
+    Route::get('/__vite-policy-check', fn () => response('OK'));
+
+    try {
+        $policy = $this->get('/__vite-policy-check')->assertOk()->headers->get('Content-Security-Policy');
+        $directives = collect(explode('; ', $policy))->keyBy(fn (string $directive): string => explode(' ', $directive)[0]);
+
+        foreach (['script-src', 'style-src', 'font-src', 'connect-src'] as $directive) {
+            expect($directives[$directive])->toContain('http://127.0.0.1:5173');
+        }
+        expect($directives['connect-src'])->toContain('ws://127.0.0.1:5173');
+
+        unlink($hotFile);
+
+        $policy = $this->get('/__vite-policy-check')->assertOk()->headers->get('Content-Security-Policy');
+        expect($policy)->not->toContain('127.0.0.1:5173');
+    } finally {
+        Vite::useHotFile($originalHotFile);
+        if (file_exists($hotFile)) {
+            unlink($hotFile);
+        }
+    }
+});
 
 test('every response carries the browser security headers, without HSTS over plain HTTP', function (string $path) {
     $response = $this->get($path);
