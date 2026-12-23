@@ -14,7 +14,13 @@ class GrantSuperAdmin extends Command
 {
     public function handle(): int
     {
-        $email = strtolower(trim((string) $this->argument('email')));
+        $email = $this->argument('email');
+        if (! is_string($email)) {
+            $this->error('Administrator email must be text.');
+
+            return self::FAILURE;
+        }
+        $email = strtolower(trim($email));
         $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
         if (! $user) {

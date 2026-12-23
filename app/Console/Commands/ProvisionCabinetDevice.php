@@ -14,8 +14,15 @@ class ProvisionCabinetDevice extends Command
 {
     public function handle(): int
     {
-        $identifier = trim((string) $this->argument('identifier'));
-        $name = trim((string) $this->option('name'));
+        $identifier = $this->argument('identifier');
+        $name = $this->option('name') ?? '';
+        if (! is_string($identifier) || ! is_string($name)) {
+            $this->error('Identifier and name must be text.');
+
+            return self::FAILURE;
+        }
+        $identifier = trim($identifier);
+        $name = trim($name);
 
         if ($identifier === '' || mb_strlen($identifier) > 255 || ($name !== '' && mb_strlen($name) > 255)) {
             $this->error('Identifier and name must be between 1 and 255 characters.');

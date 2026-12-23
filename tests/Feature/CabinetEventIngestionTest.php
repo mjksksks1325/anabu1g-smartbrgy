@@ -251,3 +251,14 @@ it('provisions a cabinet token and refuses accidental replacement', function () 
     expect($cabinet->fresh()->api_token_hash)->not->toBe($cabinet->api_token_hash);
     $this->assertDatabaseCount('cabinet_devices', 1);
 });
+
+it('rejects non-string provisioning input without creating a cabinet', function (array $parameters) {
+    $this->artisan('cabinet:provision', $parameters)
+        ->expectsOutputToContain('Identifier and name must be text.')
+        ->assertFailed();
+
+    $this->assertDatabaseEmpty('cabinet_devices');
+})->with([
+    'identifier' => [['identifier' => ['CAB-01']]],
+    'display name' => [['identifier' => 'CAB-01', '--name' => ['Records cabinet']]],
+]);

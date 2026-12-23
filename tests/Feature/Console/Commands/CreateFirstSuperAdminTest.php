@@ -59,3 +59,14 @@ it('explains why promotion cannot use an unknown email', function () {
         ->expectsOutputToContain('No account matches that email')
         ->assertFailed();
 });
+
+it('rejects a non-string email without granting administrator access', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'is_super_admin' => false]);
+
+    $this->artisan('user:grant-super-admin', ['email' => [$admin->email]])
+        ->expectsOutputToContain('Administrator email must be text.')
+        ->assertFailed();
+
+    expect($admin->fresh()->is_super_admin)->toBeFalse();
+    $this->assertDatabaseEmpty('administrative_audits');
+});
