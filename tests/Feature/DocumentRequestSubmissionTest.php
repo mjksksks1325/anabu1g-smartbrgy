@@ -82,8 +82,10 @@ test('portal requests use the authenticated account notification email', functio
         'full_name' => $user->resident->full_name,
         'resident_id' => $user->resident_id,
         'contact_number' => null,
-        'email' => 'maverick@example.com',
     ]);
+    $documentRequest = DocumentRequest::query()->sole();
+    expect($documentRequest->email)->toBe('maverick@example.com');
+    expect($documentRequest->getRawOriginal('email'))->not->toBe('maverick@example.com');
 });
 
 test('portal requests ignore forged identity and link the authenticated resident', function () {

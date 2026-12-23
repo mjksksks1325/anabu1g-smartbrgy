@@ -285,6 +285,8 @@ class Resident extends Model
     {
         return [
             'date_of_birth' => 'date:Y-m-d',
+            'address' => 'encrypted',
+            'contact_number' => 'encrypted',
             'portal_registration_expires_at' => 'datetime',
             'portal_registration_email' => 'encrypted',
             'portal_registration_sent_at' => 'datetime',

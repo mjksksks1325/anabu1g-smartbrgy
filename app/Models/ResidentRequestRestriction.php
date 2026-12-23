@@ -83,6 +83,9 @@ class ResidentRequestRestriction extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'next_review_at' => 'datetime', 'reviewed_at' => 'datetime', 'lifted_at' => 'datetime'];
+        return [
+            'starts_at' => 'datetime', 'ends_at' => 'datetime', 'next_review_at' => 'datetime', 'reviewed_at' => 'datetime', 'lifted_at' => 'datetime',
+            'internal_reason' => 'encrypted', 'resident_visible_reason' => 'encrypted', 'lift_reason' => 'encrypted',
+        ];
     }
 }

@@ -120,10 +120,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Permissions that reach confidential cases, change resident identity or verification details, or issue and
+     * Permissions that export personal records, reach confidential cases, change resident identity or verification details, or issue and
      * revoke official certificates. An account holding any of them must use two-factor authentication.
      */
     public const PRIVILEGED_PERMISSIONS = [
+        'records.export', 'voters.export', 'eligibility.export',
         'vawc.view', 'vawc.submit', 'vawc.update', 'vawc.archive',
         'records.create', 'records.update', 'records.archive', 'records.activate', 'records.review',
         'documents.issue', 'documents.revoke',

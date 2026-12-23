@@ -39,7 +39,9 @@ it('requires explicit authorized review before activating a restriction and pres
     $this->postJson(route('portal.request.store'), phaseThreeDocument('Certificate of Residency'))->assertOk();
     $this->actingAs($admin, 'web')->postJson(route('staff.request-restrictions.lift', $restriction), ['lift_reason' => 'Decision lifted after review'])->assertOk();
     $this->actingAs($account, 'resident')->postJson(route('portal.request.store'), phaseThreeDocument())->assertOk();
-    $this->assertDatabaseHas('resident_request_restrictions', ['id' => $restriction->id, 'status' => 'lifted', 'lifted_by' => $admin->id, 'lift_reason' => 'Decision lifted after review']);
+    $this->assertDatabaseHas('resident_request_restrictions', ['id' => $restriction->id, 'status' => 'lifted', 'lifted_by' => $admin->id]);
+    expect($restriction->fresh()->lift_reason)->toBe('Decision lifted after review');
+    expect($restriction->fresh()->getRawOriginal('lift_reason'))->not->toBe('Decision lifted after review');
     $this->assertDatabaseHas('administrative_audits', ['action' => 'admin.request-restrictions.reviewed', 'user_id' => $captain->id]);
     $this->assertDatabaseHas('administrative_audits', ['action' => 'admin.request-restrictions.lifted', 'user_id' => $admin->id]);
     $this->assertDatabaseCount('document_requests', 3);

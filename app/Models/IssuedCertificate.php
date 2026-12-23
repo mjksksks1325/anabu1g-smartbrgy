@@ -134,7 +134,9 @@ class IssuedCertificate extends Model
             'issued_at' => 'datetime',
             'expires_on' => 'date',
             'revoked_at' => 'datetime',
-            'resident_snapshot' => 'array',
+            'resident_snapshot' => 'encrypted:array',
+            'purpose' => 'encrypted',
+            'revocation_reason' => 'encrypted',
             'amount_paid' => 'decimal:2',
         ];
     }

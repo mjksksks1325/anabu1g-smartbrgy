@@ -39,7 +39,7 @@ class ResidentRegistrationApplication extends Model
 
     protected function casts(): array
     {
-        return ['details' => 'array', 'reviewed_at' => 'datetime'];
+        return ['details' => 'array', 'remarks' => 'encrypted', 'reviewed_at' => 'datetime'];
     }
 
     /** @param array<string, string|null> $details */

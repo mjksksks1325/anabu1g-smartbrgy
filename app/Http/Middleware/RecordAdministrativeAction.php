@@ -18,7 +18,22 @@ class RecordAdministrativeAction
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->isMethodSafe()) {
-            return $this->privateCaseResponse($request, $next($request));
+            $response = $this->privateCaseResponse($request, $next($request));
+            if ($request->isMethod('GET') && $response->isSuccessful() && $request->routeIs(
+                'staff.residents.export', 'staff.voter-registrations.export', 'staff.request-records.export', 'admin.users.export',
+            )) {
+                DB::table('administrative_audits')->insert([
+                    'user_id' => $request->user()->id,
+                    'actor' => $request->user()->name,
+                    'action' => preg_replace('/^staff\./', 'admin.', $request->route()->getName()),
+                    'type' => 'security',
+                    'record' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return $response;
         }
 
         return DB::transaction(function () use ($request, $next): Response {

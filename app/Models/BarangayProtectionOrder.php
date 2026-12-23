@@ -23,6 +23,10 @@ class BarangayProtectionOrder extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['issued_on' => 'date:Y-m-d', 'effective_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d'];
+        return [
+            'issued_on' => 'date:Y-m-d', 'effective_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d',
+            'protected_person' => 'encrypted', 'respondent' => 'encrypted', 'issuing_authority' => 'encrypted',
+            'internal_remarks' => 'encrypted', 'supporting_document_reference' => 'encrypted',
+        ];
     }
 }

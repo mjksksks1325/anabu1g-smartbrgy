@@ -58,9 +58,10 @@ it('registers a validated resident with a server-generated number', function () 
     expect($resident->resident_number)->toStartWith('ANB-IG-'.now()->format('Y').'-');
     $this->assertDatabaseHas('residents', [
         'id' => $resident->id,
-        'contact_number' => '+639171234567',
         'is_in_good_standing' => true,
     ]);
+    expect($resident->contact_number)->toBe('+639171234567');
+    expect($resident->getRawOriginal('contact_number'))->not->toBe('+639171234567');
 });
 
 it('preserves an existing resident number when updating a legacy record', function () {

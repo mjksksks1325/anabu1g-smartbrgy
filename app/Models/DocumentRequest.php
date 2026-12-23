@@ -67,6 +67,12 @@ class DocumentRequest extends Model
     protected function casts(): array
     {
         return [
+            'address' => 'encrypted',
+            'contact_number' => 'encrypted',
+            'email' => 'encrypted',
+            'purpose' => 'encrypted',
+            'business_name' => 'encrypted',
+            'rejection_reason' => 'encrypted',
             'rejected_at' => 'datetime',
         ];
     }

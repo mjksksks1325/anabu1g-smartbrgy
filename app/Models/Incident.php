@@ -135,7 +135,10 @@ class Incident extends Model
             'is_sensitive' => 'boolean',
             'occurred_at' => 'datetime',
             'resolved_at' => 'datetime',
-            'attachments' => 'array',
+            'details' => 'encrypted',
+            'resolution_notes' => 'encrypted',
+            'remarks' => 'encrypted',
+            'attachments' => 'encrypted:array',
         ];
     }
 }

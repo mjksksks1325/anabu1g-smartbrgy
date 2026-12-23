@@ -96,8 +96,11 @@ test('the migration marks only certificates issued with the 2026 templates', fun
     $migration = require database_path('migrations/2026_11_07_125144_add_template_version_and_revocation_to_issued_certificates_table.php');
     $older = historicalCertificate(CertificateType::BarangayClearance);
     $current = historicalCertificate(CertificateType::BarangayClearance, ['resident_snapshot' => completeCertificateSnapshot()]);
+    $encryptionMigration = require database_path('migrations/2026_12_23_185628_encrypt_private_resident_data.php');
+    $encryptionMigration->down();
     $migration->down();
     $migration->up();
+    $encryptionMigration->up();
 
     expect(DB::table('issued_certificates')->where('id', $older->id)->value('template_version'))->toBeNull()
         ->and(DB::table('issued_certificates')->where('id', $current->id)->value('template_version'))->toBe(CertificateDocument::TEMPLATE_VERSION);
