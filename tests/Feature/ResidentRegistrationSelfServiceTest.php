@@ -37,6 +37,13 @@ function activationAttempt(Resident|string $resident, string $code): array
     return ['resident_number' => $resident instanceof Resident ? $resident->resident_number : $resident, 'activation_code' => $code];
 }
 
+test('the activation form shows the Anabu I-G resident number format', function (string $locale) {
+    $this->withCookie('portal_locale', $locale)->get(route('portal.register', ['step' => 'verify']))
+        ->assertOk()
+        ->assertSee('ANB-IG-2026-XXXXXXXXXX')
+        ->assertDontSee('ANB-2026-XXXXXXXXXX');
+})->with(['en', 'fil']);
+
 test('the removed self-service steps cannot be reached and look up no resident', function (string $path, array $input) {
     Notification::fake();
     config(['mail.default' => 'smtp']);

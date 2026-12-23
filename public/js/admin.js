@@ -1479,7 +1479,7 @@ function legacySaveResident() {
     }
   } else {
     // ADD new
-    const newId = 'ANB-' + String(RESIDENTS.length + 1).padStart(4, '0');
+    const newId = 'ANB-IG-' + String(RESIDENTS.length + 1).padStart(4, '0');
     RESIDENTS.push({ id: newId, name: fullName, purok, dob: dob || '2000-01-01', gender, civil, contact, status: 'Active', household: 'HH-NEW', type });
     RESIDENT_STATUS[newId] = { blotter: false, blotterDetails: [], goodStanding: true, notes: '' };
     showToast(' Resident registered: ' + fullName + ' (' + newId + ')', 'green');
@@ -4297,7 +4297,7 @@ function legacyEnglishSaveResident() {
     addLiveAuditEntry('', 'record', 'Resident Record Updated', `${fullName} - ${editId}`, currentUserName || 'Staff');
     showToast(`Resident updated: ${fullName}`, 'green');
   } else {
-    const newId = 'ANB-' + String(RESIDENTS.length + 1).padStart(4, '0');
+    const newId = 'ANB-IG-' + String(RESIDENTS.length + 1).padStart(4, '0');
     const household = 'HH-' + String(1200 + RESIDENTS.length + 1).padStart(4, '0');
     RESIDENTS.push({ id: newId, name: fullName, purok, dob, gender, civil, contact, status: 'Active', household, type, address, specialGroups });
     RESIDENT_STATUS[newId] = { blotter: false, blotterDetails: [], goodStanding: true, notes: '' };

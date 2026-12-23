@@ -55,12 +55,23 @@ it('registers a validated resident with a server-generated number', function () 
         ->assertJsonPath('resident.full_name', 'Maria Reyes Santos')
         ->assertJsonPath('resident.status', 'active');
     $resident = Resident::query()->sole();
-    expect($resident->resident_number)->toStartWith('ANB-'.now()->format('Y').'-');
+    expect($resident->resident_number)->toStartWith('ANB-IG-'.now()->format('Y').'-');
     $this->assertDatabaseHas('residents', [
         'id' => $resident->id,
         'contact_number' => '+639171234567',
         'is_in_good_standing' => true,
     ]);
+});
+
+it('preserves an existing resident number when updating a legacy record', function () {
+    $resident = Resident::factory()->create(['resident_number' => 'ANB-2026-LEGACY0001']);
+
+    $this->actingAs(User::factory()->assignedOperations()->create())
+        ->patchJson(route('staff.residents.update', $resident), residentPayload())
+        ->assertOk()
+        ->assertJsonPath('resident.resident_number', 'ANB-2026-LEGACY0001');
+
+    expect($resident->fresh()->resident_number)->toBe('ANB-2026-LEGACY0001');
 });
 
 it('allows staff to record nullable nationality and explicitly verified indigency', function () {

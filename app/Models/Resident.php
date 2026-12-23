@@ -90,7 +90,7 @@ class Resident extends Model
     protected static function booted(): void
     {
         static::creating(function (Resident $resident): void {
-            $resident->resident_number ??= 'ANB-'.now()->format('Y').'-'.Str::upper(Str::random(10));
+            $resident->resident_number ??= 'ANB-IG-'.now()->format('Y').'-'.Str::upper(Str::random(10));
         });
     }
 
