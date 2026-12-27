@@ -48,6 +48,20 @@ test('reset password screen can be rendered', function () {
     });
 });
 
+test('expired password reset links cannot change an account password', function () {
+    $this->freezeTime();
+    $user = User::factory()->create();
+    $token = Password::createToken($user);
+    $this->travel(61)->minutes();
+
+    $this->postJson(route('password.update'), [
+        'email' => $user->email, 'token' => $token,
+        'password' => 'Replacement-Password-2026.', 'password_confirmation' => 'Replacement-Password-2026.',
+    ])->assertUnprocessable();
+
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+});
+
 test('password can be reset with valid token', function () {
     Notification::fake();
 

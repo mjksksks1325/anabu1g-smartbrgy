@@ -26,7 +26,7 @@ class DocumentRequestController extends Controller
         Gate::authorize('view', $documentRequest);
         abort_unless($documentRequest->private_attachment_path && Storage::disk('local')->exists($documentRequest->private_attachment_path), 404);
 
-        return Storage::disk('local')->response($documentRequest->private_attachment_path, null, ['Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk('local')->download($documentRequest->private_attachment_path, null, ['Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     /**

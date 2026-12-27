@@ -49,7 +49,7 @@ class SecurityHeaders
         // While `npm run dev` serves assets (public/hot), its origin and live-reload socket are allowed too.
         $vite = '';
         $viteFonts = '';
-        if (Vite::isRunningHot()) {
+        if (! app()->isProduction() && Vite::isRunningHot()) {
             $origin = rtrim((string) file_get_contents(Vite::hotFile()));
             $vite = ' '.$origin.' '.preg_replace('#^http#', 'ws', $origin);
             $viteFonts = ' '.$origin;

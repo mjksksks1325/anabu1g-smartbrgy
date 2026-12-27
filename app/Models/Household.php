@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\HouseholdFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,6 +26,34 @@ class Household extends Model
     use HasFactory;
 
     protected $fillable = ['household_name', 'address', 'purok_id'];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['address' => 'encrypted'];
+    }
+
+    /** @param Builder<Household> $query */
+    public function scopeMatchingSearch(Builder $query, string $search): void
+    {
+        $search = trim($search);
+        $addressIds = (clone $query)->withoutEagerLoads()->select(['id', 'address'])->lazyById(200)
+            ->filter(fn (self $household): bool => Str::contains($household->address, $search, ignoreCase: true))
+            ->pluck('id')->all();
+        $query->where(function (Builder $query) use ($search, $addressIds): void {
+            $term = '%'.$search.'%';
+            $query->where('household_number', 'like', $term)->orWhere('household_name', 'like', $term)
+                ->orWhereIntegerInRaw('id', $addressIds)
+                ->orWhereHas('head', function (Builder $query) use ($search): void {
+                    foreach (explode(' ', $search) as $part) {
+                        $query->where(function (Builder $query) use ($part): void {
+                            $term = '%'.$part.'%';
+                            $query->where('first_name', 'like', $term)->orWhere('middle_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('suffix', 'like', $term);
+                        });
+                    }
+                });
+        });
+    }
 
     protected static function booted(): void
     {

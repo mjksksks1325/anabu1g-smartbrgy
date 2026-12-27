@@ -158,7 +158,9 @@ it('creates a household inline when editing an existing resident', function () {
     ]))->assertOk()->assertJsonPath('resident.is_household_head', true);
 
     expect($resident->fresh()->household->household_number)->toBe('HH-000001');
-    $this->assertDatabaseHas('households', ['household_head_resident_id' => $resident->id, 'address' => 'New household address']);
+    $this->assertDatabaseHas('households', ['household_head_resident_id' => $resident->id]);
+    expect($resident->fresh()->household->address)->toBe('New household address');
+    expect($resident->fresh()->household->getRawOriginal('address'))->not->toBe('New household address');
 });
 
 it('rolls back resident and inline household creation when head assignment is invalid', function () {

@@ -38,9 +38,9 @@ class DocumentRequest extends Model
 
     public function getAttachmentPathAttribute(?string $value): ?string
     {
-        return $this->private_attachment_path
+        return $this->private_attachment_path || $value
             ? route('staff.document-requests.attachment', $this)
-            : $value;
+            : null;
     }
 
     /**

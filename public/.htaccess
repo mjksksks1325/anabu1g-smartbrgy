@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Legacy private uploads must never be served directly on Apache.
+    RewriteRule ^storage/(document-request-attachments|resident-photos|certificate-photos|incident-attachments|security-backups)(/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

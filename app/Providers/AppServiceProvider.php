@@ -8,14 +8,17 @@ use App\StaffPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -45,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        if ($this->app->isProduction()) {
+            URL::forceRootUrl((string) config('app.url'));
+            URL::forceScheme('https');
+        }
         $this->registerBladeDirectives();
         RateLimiter::for('cabinet-device', function (Request $request): Limit {
             $cabinet = $request->route('cabinet');
@@ -64,6 +71,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             if (! $event->user instanceof User || ! $event->user->is_active) {
                 return;
+            }
+
+            $guard = Auth::guard($event->guard);
+            if ($guard instanceof SessionGuard && request()->hasSession()) {
+                request()->session()->put('password_hash_'.$event->guard, $guard->hashPasswordForCookie($event->user->getAuthPassword()));
             }
 
             DB::table('administrative_audits')->insert([

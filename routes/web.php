@@ -158,23 +158,23 @@ Route::middleware(['auth:web', 'can:operate-personnel', EnsureStaffAccess::class
 
     Route::post('/residents/{resident}/portal-activation', [ResidentPortalAccountController::class, 'store'])->name('residents.portal-activation');
 
-    Route::get('/resident-applications', [ResidentApplicationReviewController::class, 'index'])->name('resident-applications.index');
+    Route::get('/resident-applications', [ResidentApplicationReviewController::class, 'index'])->middleware('throttle:private-search')->name('resident-applications.index');
     Route::post('/resident-applications/{application}/review', [ResidentApplicationReviewController::class, 'update'])->name('resident-applications.update');
     Route::get('/resident-applications/{application}/photo', [ResidentApplicationReviewController::class, 'photo'])->name('resident-applications.photo');
     Route::get('/residents', WorkspaceController::class)->defaults('screen', 'records')->name('residents.index');
     Route::post('/resident-profiling-imports/preview', [HouseholdProfilingImportController::class, 'preview'])->name('resident-profiling-imports.preview');
     Route::post('/resident-profiling-imports/review', [HouseholdProfilingImportController::class, 'review'])->name('resident-profiling-imports.review');
     Route::post('/resident-profiling-imports', [HouseholdProfilingImportController::class, 'store'])->name('resident-profiling-imports.store');
-    Route::get('/households', [HouseholdController::class, 'index'])->name('households.index');
+    Route::get('/households', [HouseholdController::class, 'index'])->middleware('throttle:private-search')->name('households.index');
     Route::post('/households', [HouseholdController::class, 'store'])->name('households.store');
     Route::get('/households/{household}', [HouseholdController::class, 'show'])->name('households.show');
     Route::patch('/households/{household}', [HouseholdController::class, 'update'])->name('households.update');
     Route::patch('/households/{household}/members/{resident}', [HouseholdController::class, 'member'])->name('households.members.update');
     Route::delete('/households/{household}/members/{resident}', [HouseholdController::class, 'removeMember'])->middleware(RequireSupervisorPassword::class)->name('households.members.destroy');
-    Route::get('/residents-export', [ResidentController::class, 'export'])->name('residents.export');
+    Route::get('/residents-export', [ResidentController::class, 'export'])->middleware('throttle:record-exports')->name('residents.export');
     Route::post('/residents', [ResidentController::class, 'store'])->name('residents.store');
     Route::get('/request-records', [ResidentController::class, 'requestRecords'])->name('request-records.index');
-    Route::get('/request-records-export', [ResidentController::class, 'requestRecordsExport'])->name('request-records.export');
+    Route::get('/request-records-export', [ResidentController::class, 'requestRecordsExport'])->middleware('throttle:record-exports')->name('request-records.export');
     Route::get('/residents/{resident}/photo', [ResidentPhotoController::class, 'show'])->name('residents.photo');
     Route::post('/residents/{resident}/photo', [ResidentPhotoController::class, 'store'])->name('residents.photo.store');
     Route::get('/residents/{resident}', [ResidentController::class, 'show'])->name('residents.show');
@@ -187,7 +187,7 @@ Route::middleware(['auth:web', 'can:operate-personnel', EnsureStaffAccess::class
     Route::post('/puroks', [PurokController::class, 'store'])->name('puroks.store');
 
     Route::get('/voter-registrations', [VoterRegistrationController::class, 'index'])->name('voter-registrations.index');
-    Route::get('/voter-registrations-export', [VoterRegistrationController::class, 'export'])->name('voter-registrations.export');
+    Route::get('/voter-registrations-export', [VoterRegistrationController::class, 'export'])->middleware('throttle:record-exports')->name('voter-registrations.export');
     Route::post('/voter-registrations', [VoterRegistrationController::class, 'store'])->name('voter-registrations.store');
     Route::get('/voter-registrations-template', [VoterRegistrationController::class, 'template'])->name('voter-registrations.template');
     Route::post('/voter-registrations-import', [VoterRegistrationController::class, 'import'])->name('voter-registrations.import');
@@ -270,7 +270,7 @@ Route::middleware(['auth:web', 'can:access-personnel', RecordAdministrativeActio
         Route::post('/employee-cabinet-access/{user}/enrollment/{method}', [EmployeeCabinetAccessController::class, 'enroll'])->name('cabinet-access.enroll');
         Route::get('/audit-log', AuditLogController::class)->name('audit.index');
         Route::get('/users', WorkspaceController::class)->defaults('screen', 'users')->name('users.index');
-        Route::get('/users-export', [UserController::class, 'export'])->name('users.export');
+        Route::get('/users-export', [UserController::class, 'export'])->middleware('throttle:record-exports')->name('users.export');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::post('/users/{user}/password-reset-link', [UserController::class, 'sendPasswordResetLink'])->middleware('throttle:10,1')->name('users.password-reset-link');

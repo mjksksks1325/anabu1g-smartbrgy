@@ -20,20 +20,8 @@ class HouseholdController extends Controller
         $validated = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'], 'purok_id' => ['nullable', 'integer', Rule::exists('puroks', 'id')]]);
         $households = Household::query()->with(['head', 'purok'])->withCount('members')
             ->when($validated['purok_id'] ?? null, fn (Builder $query, int $id) => $query->where('purok_id', $id))
-            ->when($validated['search'] ?? null, function (Builder $query, string $search): void {
-                $term = '%'.trim($search).'%';
-                $query->where(function (Builder $query) use ($term, $search): void {
-                    $query->where('household_number', 'like', $term)->orWhere('household_name', 'like', $term)->orWhere('address', 'like', $term)
-                        ->orWhereHas('head', function (Builder $query) use ($search): void {
-                            foreach (explode(' ', trim($search)) as $part) {
-                                $query->where(function (Builder $query) use ($part): void {
-                                    $term = '%'.$part.'%';
-                                    $query->where('first_name', 'like', $term)->orWhere('middle_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('suffix', 'like', $term);
-                                });
-                            }
-                        });
-                });
-            })->orderBy('id')->paginate((int) ($validated['per_page'] ?? 15));
+            ->when($validated['search'] ?? null, fn (Builder $query, string $search) => $query->matchingSearch($search))
+            ->orderBy('id')->paginate((int) ($validated['per_page'] ?? 15));
         $households->through(fn (Household $household): array => $household->summary());
 
         return response()->json($households);

@@ -7,6 +7,7 @@ use App\StaffPermissions;
 use Exception;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -101,9 +102,12 @@ class Security extends Component
             throw $e;
         }
 
-        Auth::user()->update([
+        Auth::user()->forceFill([
             'password' => $validated['password'],
-        ]);
+            'remember_token' => Str::random(60),
+        ])->save();
+        session()->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie(Auth::user()->getAuthPassword()));
+        session()->regenerate(true);
 
         $this->reset('current_password', 'password', 'password_confirmation');
 

@@ -124,10 +124,10 @@ class FortifyServiceProvider extends ServiceProvider
                 Limit::perHour(30)->by('resident-registration-hour:'.$request->ip()),
             ];
         });
-        RateLimiter::for('resident-login', function (Request $request): Limit {
+        RateLimiter::for('resident-login', function (Request $request): array {
             $key = Str::transliterate(Str::lower((string) $request->input('email')).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by('resident-login:'.$key);
+            return [Limit::perMinute(5)->by('resident-login:'.$key), Limit::perMinute(60)->by('resident-login-ip:'.$request->ip())];
         });
         // Per resident account, not per address: residents behind one mobile network or the barangay hall Wi-Fi share
         // an IP, and the route's throttle runs before the resident is attached to the request.
@@ -140,6 +140,8 @@ class FortifyServiceProvider extends ServiceProvider
         // and a looser cap per network address still stops scripted floods from one place.
         RateLimiter::for('resident-document-requests', fn (Request $request): array => self::residentLimits($request, 'resident-document-requests', 10, 60));
         RateLimiter::for('resident-request-status', fn (Request $request): array => self::residentLimits($request, 'resident-request-status', 30, 300));
+        RateLimiter::for('private-search', fn (Request $request): Limit => Limit::perMinute(60)->by('private-search:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('record-exports', fn (Request $request): Limit => Limit::perMinute(10)->by('record-exports:'.($request->user('web')?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
@@ -147,7 +149,7 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [Limit::perMinute(5)->by($throttleKey), Limit::perMinute(60)->by('staff-login-ip:'.$request->ip())];
         });
 
     }

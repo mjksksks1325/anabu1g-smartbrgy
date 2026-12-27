@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -51,6 +52,16 @@ return [
     */
 
     'channels' => [
+
+        'security' => [
+            'driver' => env('APP_ENV') === 'testing' ? 'monolog' : 'daily',
+            'handler' => NullHandler::class,
+            'path' => storage_path('logs/security.log'),
+            'level' => 'warning',
+            'days' => 14,
+            'formatter' => JsonFormatter::class,
+            'permission' => 0600,
+        ],
 
         'stack' => [
             'driver' => 'stack',

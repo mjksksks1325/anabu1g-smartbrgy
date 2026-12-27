@@ -37,10 +37,7 @@ class ResidentApplicationReviewController extends Controller
         return view('admin.resident-applications', [
             'applications' => ResidentRegistrationApplication::query()
                 ->when($status !== 'all', fn ($query) => $query->where('status', $status))
-                ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                    ->where('reference', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('details', 'like', "%{$search}%")))
+                ->when($search !== '', fn ($query) => $query->matchingSearch($search))
                 ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
                 ->latest()
                 ->paginate(10)

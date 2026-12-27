@@ -126,7 +126,8 @@ class User extends Authenticatable
     public const PRIVILEGED_PERMISSIONS = [
         'records.export', 'voters.export', 'eligibility.export',
         'vawc.view', 'vawc.submit', 'vawc.update', 'vawc.archive',
-        'records.create', 'records.update', 'records.archive', 'records.activate', 'records.review',
+        'records.create', 'records.update', 'records.archive', 'records.activate', 'records.review', 'records.import',
+        'voters.create', 'voters.update', 'voters.import',
         'documents.issue', 'documents.revoke',
     ];
 

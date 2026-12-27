@@ -3,9 +3,12 @@
 use App\Exceptions\MailDeliveryUnavailableException;
 use App\Http\Controllers\ResidentEmailVerificationController;
 use App\Http\Middleware\ApplyPortalLocale;
+use App\Http\Middleware\EnforceProductionHttps;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsurePersonnelTwoFactorAccount;
+use App\Http\Middleware\EnsureSessionPasswordIsCurrent;
 use App\Http\Middleware\PreventAccountCaching;
+use App\Http\Middleware\RecordSuspiciousActivity;
 use App\Http\Middleware\RequirePrivilegedTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\PasswordResetLinkRequestResponse;
@@ -36,8 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [PreventAccountCaching::class], append: [ApplyPortalLocale::class, EnsureActiveAccount::class, EnsurePersonnelTwoFactorAccount::class, RequirePrivilegedTwoFactor::class]);
+        $middleware->web(prepend: [PreventAccountCaching::class], append: [ApplyPortalLocale::class, EnsureSessionPasswordIsCurrent::class, EnsureActiveAccount::class, EnsurePersonnelTwoFactorAccount::class, RequirePrivilegedTwoFactor::class]);
         $middleware->prependToPriorityList(AuthenticatesRequests::class, ApplyPortalLocale::class);
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EnsureSessionPasswordIsCurrent::class);
         // Only proxies listed in TRUSTED_PROXIES (config/trustedproxy.php) are believed; by default none are. From
         // them, only the client address, port and scheme are taken, never the host.
         $middleware->trustProxies(
@@ -46,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(RecordSuspiciousActivity::class);
+        $middleware->append(EnforceProductionHttps::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (ThrottleRequestsException $exception, Request $request): JsonResponse|RedirectResponse|null {
@@ -105,12 +111,18 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return (new PasswordResetLinkRequestResponse)->toResponse($request);
         });
-        // Database errors never reach the screen, even with APP_DEBUG on: their messages carry SQL, bound values (resident
-        // details) and the database file path. People see a generic message with a short reference; the full error is
-        // written to the protected application log under that reference.
+        // Database exceptions carry SQL and bound personal values. Record a reference and driver error codes only;
+        // suppress the framework's raw exception report as well as keeping it out of the response.
+        $exceptions->dontReport([QueryException::class, PDOException::class]);
         $databaseError = function (Throwable $exception, Request $request): Response {
             $reference = Str::upper(Str::random(8));
-            Log::error('Database error (reference '.$reference.')', ['exception' => $exception, 'path' => $request->path(), 'user_id' => $request->user()?->getAuthIdentifier()]);
+            $code = (string) $exception->getCode();
+            Log::error('Database error (reference '.$reference.')', [
+                'exception_class' => $exception::class,
+                'sqlstate' => preg_match('/^[A-Z0-9]{5}$/', $code) === 1 ? $code : 'unknown',
+                'route' => $request->route()?->getName(),
+                'user_id' => $request->user()?->getAuthIdentifier(),
+            ]);
             $message = __('Something went wrong on our side and the action was not completed. Try again; if it keeps happening, give the system administrator this reference: :reference.', ['reference' => $reference]);
 
             return $request->expectsJson() || $request->is('api/*')

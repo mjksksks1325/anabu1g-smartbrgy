@@ -3,6 +3,7 @@
 use App\CertificateType;
 use App\Models\DocumentRequest;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -33,7 +34,11 @@ test('a database schema error during Print & Release shows a generic message wit
         expect(str_contains($body, $secret))->toBeFalse("The response exposed: {$secret}");
     }
     expect($response->json('message'))->toContain($response->json('reference'));
-    Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => str_contains($message, $response->json('reference')) && str_contains($context['exception']->getMessage(), 'template_version'))->once();
+    Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => str_contains($message, $response->json('reference'))
+        && $context['exception_class'] === QueryException::class
+        && ! array_key_exists('exception', $context)
+        && ! str_contains(json_encode($context), 'Private Resident Name')
+        && ! str_contains(json_encode($context), 'template_version'))->once();
     expect($request->fresh()->status)->toBe('ready_for_release');
 });
 

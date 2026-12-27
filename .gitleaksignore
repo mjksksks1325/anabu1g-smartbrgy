@@ -1,0 +1,4 @@
+# Reviewed dummy password fixtures in an immutable historical test commit.
+8a4760faad3c26efad3ae123dc800615749af05c:tests/Feature/Admin/UserControllerTest.php:generic-api-key:368
+# The Laravel skill's intentionally fictional API key example.
+16e285766f218b4146b27ed98006414fb021fa7b:.agents/skills/laravel-best-practices/rules/config.md:generic-api-key:33

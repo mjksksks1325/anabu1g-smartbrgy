@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\ResidentRegistrationApplicationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,7 +40,21 @@ class ResidentRegistrationApplication extends Model
 
     protected function casts(): array
     {
-        return ['details' => 'array', 'remarks' => 'encrypted', 'reviewed_at' => 'datetime'];
+        return ['details' => 'encrypted:array', 'email' => 'encrypted', 'remarks' => 'encrypted', 'reviewed_at' => 'datetime'];
+    }
+
+    /**
+     * Search private application values in bounded server-side chunks, never through plaintext search copies.
+     *
+     * @param  Builder<ResidentRegistrationApplication>  $query
+     */
+    public function scopeMatchingSearch(Builder $query, string $search): void
+    {
+        $ids = (clone $query)->withoutEagerLoads()->select(['id', 'reference', 'email', 'details'])->lazyById(200)
+            ->filter(fn (self $application): bool => Str::contains(
+                $application->reference."\n".$application->email."\n".implode(' ', $application->details), $search, ignoreCase: true,
+            ))->pluck('id')->all();
+        $query->whereKey($ids);
     }
 
     /** @param array<string, string|null> $details */

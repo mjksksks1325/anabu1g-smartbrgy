@@ -24,6 +24,9 @@ test('privileged personnel are decided by their current access, not their role n
     'resident records editor' => [['role' => 'staff', 'staff_permissions' => ['records.view', 'records.update']], true],
     'certificate issuer' => [['role' => 'staff', 'staff_permissions' => ['documents.view', 'documents.issue']], true],
     'certificate revoker' => [['role' => 'staff', 'staff_permissions' => ['documents.view', 'documents.revoke']], true],
+    'resident importer' => [['role' => 'staff', 'staff_permissions' => ['records.import']], true],
+    'voter importer' => [['role' => 'staff', 'staff_permissions' => ['voters.import']], true],
+    'voter editor' => [['role' => 'staff', 'staff_permissions' => ['voters.update']], true],
     'read-only clerk' => [['role' => 'staff', 'staff_permissions' => ['documents.view', 'records.view', 'voters.view']], false],
     'inactive administrator' => [['role' => 'admin', 'is_super_admin' => true, 'is_active' => false], false],
 ]);
