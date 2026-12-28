@@ -66,6 +66,9 @@ Local hardening is implemented and tested. This report is not production sign-of
 php artisan security:check
 php artisan security:check --production --json
 php artisan security:activity --minutes=60 --fail-on=20 --json
+php artisan security:activity --minutes=5 --fail-on=20 --record-status --json
+php artisan security:verify-backups --record-status --json
+php artisan security:database --json
 php artisan security:privatize-attachments --json
 composer audit --locked
 npm audit --package-lock-only
@@ -73,6 +76,19 @@ php artisan test --compact
 ```
 
 `security:check --production` is read-only. On this local machine it deliberately reports unmet production prerequisites; it does not change environment settings or make the site production-ready. Security activity counts are sampled events, not an exact count of all attempts. No external alert messages or production changes were sent.
+
+## Operational follow-up on 2026-12-28
+
+- Final full local workspace suite: 1,573 passed, 2 skipped, 11,048 assertions. The 50 focused security tests, Pint and PHPStan passed. Fresh Composer/npm audits and the staged secret scan returned zero findings. A live local HEAD request to the staff login returned HTTP 200 with `X-Content-Type-Options: nosniff`. These results cover local behavior; infrastructure checks below remain open.
+- Registered activity monitoring every five minutes and encrypted backup verification hourly, with overlap prevention. They write aggregate status under the private disk's `security-status/` directory. Production checks reject missing, failed, future-dated, malformed or stale heartbeats (15 minutes for activity, two hours for backup verification). These are scheduler definitions, not a running Windows task or hosting cron configuration. Configure the host to invoke Laravel's scheduler before relying on unattended checks. No existing purge tasks or mail workers were started during this follow-up. The monitoring status is local; an incident owner and externally routed alerts still require configuration.
+- `security:verify-backups` inspects the newest SQL backup and requires its matching encrypted environment and private-files archive. It authenticates all three ciphertexts, checks file freshness (48 hours by default), compares the backed-up application key with the running key, checks the SQL dump marker and lists the TAR structure through standard input with output suppressed. It never executes SQL, extracts private files, prints secrets, creates backups, or deletes old evidence. It refuses incomplete/tampered/stale sets instead of silently choosing an older set. File modification time is a freshness signal, not proof that the underlying data was backed up at that instant.
+- Actual verification of the existing local complete backup set passed. The first run exposed the default 128 MiB CLI memory limit; the verifier now releases decrypted components between checks, calculates a bounded memory allowance (at most 512 MiB for this command), and restores the original limit afterward. Oversized sets fail for separate streaming-tool review. Web-request memory settings are unchanged. The existing isolated MySQL restore exercise remains the restore evidence; this read-only verification is not another restore drill, off-site backup, or independent key escrow.
+- `security:database` reads actual MySQL/MariaDB grants and the active connection's TLS cipher, without modifying accounts or server settings and without printing raw grants/credentials. Global privileges, grant delegation, other schemas, unknown grants and roles requiring review fail closed. Local inspection passed schema isolation and local transport; the local migration-capable account intentionally fails the DML-only production profile. The production preflight now checks actual MySQL runtime restrictions instead of relying only on a non-root username. Production needs a separate SELECT/INSERT/UPDATE/DELETE runtime account and a controlled migration account.
+- MySQL/MariaDB certificate verification is explicitly enabled in PDO options, with `MYSQL_ATTR_SSL_CA` documented in the environment example. The local connection was verified afterward. A real remote database's CA, certificate identity and firewall still need verification on that deployment; a reported TLS cipher alone does not establish those facts. Production preflight also rejects wildcard proxy trust, including all-address IPv4/IPv6 CIDRs.
+- The current local production-profile report has seven unmet checks: three privileged accounts need confirmed 2FA enrollment; environment, debug, HTTP origin and cookie settings are intentionally local; development assets are active; and the local DB account retains migration privileges. Do not alter the development environment simply to turn these green. These checks are CLI release diagnostics, not an automatic deployment block unless the release workflow enforces their exit code.
+- Remaining infrastructure work still requires the selected hosting/domain and administrator-controlled storage/backup setup: actual TLS termination, exact proxy IPs, storage encryption, separate recovery-key custody, protected off-machine backups, production restore testing and monitoring ownership. Searchable resident identity remains plaintext at the application layer. No APP_KEY rotation, identity-field migration, OS disk encryption, global MySQL configuration change, production deployment or external notification was performed.
+
+Reference: [Laravel 13 task scheduling](https://laravel.com/php/docs/13.x/scheduling), [MySQL 8 encrypted connections](https://dev.mysql.com/doc/refman/8.0/en/using-encrypted-connections.html).
 
 ## Local operational effects and recovery
 

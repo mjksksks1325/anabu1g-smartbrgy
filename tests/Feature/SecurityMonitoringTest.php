@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -62,4 +63,31 @@ test('successful authentication does not create a suspicious activity record', f
     $this->postJson(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertOk();
 
     Storage::disk('local')->assertMissing('security.log');
+});
+
+test('recorded monitoring status is private and becomes unhealthy when the event threshold is reached', function () {
+    privateSecurityLog();
+    Storage::fake('public');
+    Log::channel('security')->warning('Suspicious request', ['action' => 'auth.failed', 'email' => 'never-copy-this@example.test']);
+
+    expect(Artisan::call('security:activity', ['--record-status' => true, '--json' => true, '--fail-on' => 1]))->toBe(1);
+
+    $json = Storage::disk('local')->get('security-status/activity.json');
+    expect(json_decode($json, true)['healthy'])->toBeFalse();
+    expect($json)->not->toContain('never-copy-this@example.test');
+    Storage::disk('public')->assertMissing('security-status/activity.json');
+});
+
+test('monitoring commands are scheduled with bounded overlap prevention', function () {
+    $events = app(Schedule::class)->events();
+    $activity = collect($events)->first(fn ($event): bool => str_contains($event->command ?? '', 'security:activity'));
+    $backups = collect($events)->first(fn ($event): bool => str_contains($event->command ?? '', 'security:verify-backups'));
+
+    expect($activity)->not->toBeNull();
+    expect($activity->expression)->toBe('*/5 * * * *');
+    expect($activity->withoutOverlapping)->toBeTrue();
+    expect($activity->command)->toContain('--record-status');
+    expect($backups)->not->toBeNull();
+    expect($backups->expression)->toBe('0 * * * *');
+    expect($backups->withoutOverlapping)->toBeTrue();
 });

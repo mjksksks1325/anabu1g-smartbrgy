@@ -11,3 +11,9 @@ Artisan::command('inspire', function () {
 Schedule::command('restrictions:expire')->hourly()->withoutOverlapping();
 Schedule::command('certificates:purge-expired')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('certificates:purge-draft-evidence')->dailyAt('02:30')->withoutOverlapping();
+
+Schedule::command('security:activity --minutes=5 --fail-on=20 --record-status --json')
+    ->everyFiveMinutes()->withoutOverlapping(10);
+
+Schedule::command('security:verify-backups --record-status --json')
+    ->hourly()->withoutOverlapping(10);

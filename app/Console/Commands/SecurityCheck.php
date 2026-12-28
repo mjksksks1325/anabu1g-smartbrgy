@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Vite;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -72,12 +73,20 @@ class SecurityCheck extends Command
             $check('debug_disabled', ! config('app.debug'), 'Production debug mode must be disabled.');
             $check('https_origin', filter_var($url, FILTER_VALIDATE_URL) !== false && parse_url($url, PHP_URL_SCHEME) === 'https' && ! in_array($host, ['localhost', '127.0.0.1', '::1'], true), 'APP_URL must identify the canonical public HTTPS origin.');
             $check('secure_cookies', (bool) config('session.secure'), 'Production session cookies must be HTTPS-only.');
+            $proxies = config('trustedproxy.proxies');
+            $proxyList = is_array($proxies) ? $proxies : explode(',', (string) $proxies);
+            $check('trusted_proxies', array_intersect(array_map('trim', $proxyList), ['*', '**', '0.0.0.0/0', '::/0']) === [], 'Trust only actual proxy IPs/CIDRs; wildcard trust needs a separately enforced network boundary.');
             $check('privileged_two_factor', (bool) config('access.privileged_two_factor'), 'Privileged personnel must use two-factor authentication.');
             $check('compiled_assets', ! Vite::isRunningHot() && is_file(public_path('build/manifest.json')), 'Build production assets and exclude the development hot file.');
+            $check('security_monitor_heartbeat', $this->healthyStatus('security-status/activity.json', 15), 'A healthy security monitor run is required within the last 15 minutes. Configure the hosting scheduler and an incident owner.');
+            $check('backup_verification_heartbeat', $this->healthyStatus('security-status/backups.json', 120), 'A successful encrypted backup verification is required within the last two hours; restore testing and separate key custody still require review.');
             $connection = config('database.default');
             if (in_array($connection, ['mysql', 'mariadb', 'pgsql'], true)) {
                 $username = strtolower((string) config('database.connections.'.$connection.'.username'));
                 $check('database_account', ! in_array($username, ['', 'root', 'postgres'], true), 'Use a dedicated application database account with reviewed grants.');
+                if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                    $check('database_runtime_security', $this->callSilent('security:database', ['--production' => true, '--json' => true]) === self::SUCCESS, 'The actual MySQL connection must be local or encrypted and the runtime account limited to this schema and DML privileges.');
+                }
             }
         }
         $failed = count(array_filter($checks, fn (array $entry): bool => $entry['status'] === 'fail'));
@@ -99,6 +108,23 @@ class SecurityCheck extends Command
         }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    private function healthyStatus(string $path, int $minutes): bool
+    {
+        try {
+            $status = json_decode(Storage::disk('local')->get($path) ?? '', true, 512, JSON_THROW_ON_ERROR);
+            $date = $status['checked_at'] ?? null;
+            if (($status['healthy'] ?? null) !== true || ! is_string($date) || strlen($date) > 64) {
+                return false;
+            }
+            $time = new \DateTimeImmutable($date);
+
+            return $time->getTimestamp() >= now()->subMinutes($minutes)->getTimestamp()
+                && $time->getTimestamp() <= now()->getTimestamp();
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function publicPrivateFiles(): int

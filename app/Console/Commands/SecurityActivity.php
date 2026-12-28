@@ -7,8 +7,10 @@ use Exception;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
-#[Signature('security:activity {--minutes=60 : Review the last 1 to 10080 minutes} {--fail-on=20 : Fail when this many recorded events are found} {--json : Print aggregate JSON only}')]
+#[Signature('security:activity {--minutes=60 : Review the last 1 to 10080 minutes} {--fail-on=20 : Fail when this many recorded events are found} {--record-status : Save a private scheduler heartbeat} {--json : Print aggregate JSON only}')]
 #[Description('Summarize private security logs without printing credentials or resident information')]
 class SecurityActivity extends Command
 {
@@ -60,6 +62,22 @@ class SecurityActivity extends Command
         $events = array_sum($actions);
         $summary = ['window_minutes' => $minutes, 'events' => $events, 'actions' => $actions, 'threshold_reached' => $events >= $threshold,
             'note' => 'Repeated events from one client, route and action are sampled once per minute.'];
+        if ($this->option('record-status')) {
+            try {
+                $saved = Storage::disk('local')->put('security-status/activity.json', json_encode([
+                    'checked_at' => now()->toIso8601String(),
+                    'healthy' => ! $summary['threshold_reached'],
+                    'summary' => $summary,
+                ], JSON_THROW_ON_ERROR), ['visibility' => 'private']);
+                if (! $saved) {
+                    throw new Exception('Private status could not be saved.');
+                }
+            } catch (Throwable) {
+                $this->error('Security monitoring status could not be saved. Check private storage permissions.');
+
+                return self::FAILURE;
+            }
+        }
         if ($this->option('json')) {
             $this->line(json_encode($summary, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
         } else {
