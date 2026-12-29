@@ -90,6 +90,29 @@ php artisan test --compact
 
 Reference: [Laravel 13 task scheduling](https://laravel.com/php/docs/13.x/scheduling), [MySQL 8 encrypted connections](https://dev.mysql.com/doc/refman/8.0/en/using-encrypted-connections.html).
 
+## Release audit recheck on 2026-12-29
+
+The first GitHub run for `5389fcc2` passed the application CI checks but stopped at Composer audit: six newly reported advisories affected four locked packages, including a critical Livewire advisory. The Lightsail server had only fetched the release; its live code, dependencies and database had not been updated. Deployment was paused instead of ignoring the advisories.
+
+The targeted fix keeps the installed major versions and changes only these six packages, with no added or removed packages:
+
+| Package | Previous lock | Patched lock |
+| --- | --- | --- |
+| livewire/livewire | 4.4.13 | 4.4.14 |
+| egulias/email-validator | 4.0.4 | 4.0.7 |
+| league/commonmark | 2.11.1 | 2.12.0 |
+| nette/utils | 4.1.6 | 4.1.7 |
+| doctrine/lexer | 3.0.1 | 3.0.3 |
+| symfony/polyfill-intl-idn | 1.42.0 | 1.43.0 |
+
+The Lexer and IDN polyfill updates are required by the patched email validator. Composer's minimal-change dry run succeeded before installation. Post-update Composer validation, production PHP platform requirements and locked dependency audit passed, with zero current advisories. The focused authentication/settings/session/registration run passed 119 tests with two existing registration skips. No application source, database schema, environment credentials or encryption keys were changed by this dependency patch.
+
+The complete local `composer ci:check` subsequently passed: formatter and PHPStan were clean, with 1,573 tests passed, two existing skips and 11,048 assertions. The production dependency-install dry run succeeded without actually removing local development packages. The npm lock audit and staged secret scan also returned zero findings. Deployment still requires a successful GitHub run for the corrected release and the production migration/verification steps.
+
+The operator also confirmed a completed Lightsail snapshot and a separate encrypted SQL/environment/upload backup under `/home/ubuntu/anabu-backups/20261229-112927/`. All three stored-file checksums and authenticated decryption checks passed, the backed-up environment key matched the running key, and `anabu-queue.service` was active afterward. This confirms backup-file integrity and key compatibility; an isolated production restore exercise and off-machine key/backup custody remain separate requirements. No live migration or code deployment has occurred at this stage.
+
+Advisory references: [Livewire](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p), [email validator](https://github.com/egulias/EmailValidator/security/advisories/GHSA-gqww-hx7q-rvqm), [CommonMark](https://github.com/thephpleague/commonmark/security/advisories/GHSA-5gh6-chcf-gvwv), [Nette Utils](https://github.com/nette/utils/security/advisories/GHSA-hccp-p4jh-xqp3). Audit results are time-dependent; successful tests do not replace a fresh dependency audit before deployment.
+
 ## Local operational effects and recovery
 
 - Existing sessions without a password fingerprint require a new login. Password resets revoke old sessions; validated password changes preserve the current session while invalidating old password proofs and remember tokens.
