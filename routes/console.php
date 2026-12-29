@@ -17,3 +17,7 @@ Schedule::command('security:activity --minutes=5 --fail-on=20 --record-status --
 
 Schedule::command('security:verify-backups --record-status --json')
     ->hourly()->withoutOverlapping(10);
+
+Schedule::command('security:alerts --record --send --json')
+    ->everyFiveMinutes()->withoutOverlapping(10)
+    ->when(fn (): bool => (bool) config('security_operations.alerts.enabled') && (bool) config('security_operations.alerts.email_enabled'));

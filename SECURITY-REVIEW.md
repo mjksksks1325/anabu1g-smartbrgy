@@ -113,6 +113,56 @@ The operator also confirmed a completed Lightsail snapshot and a separate encryp
 
 Advisory references: [Livewire](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p), [email validator](https://github.com/egulias/EmailValidator/security/advisories/GHSA-gqww-hx7q-rvqm), [CommonMark](https://github.com/thephpleague/commonmark/security/advisories/GHSA-5gh6-chcf-gvwv), [Nette Utils](https://github.com/nette/utils/security/advisories/GHSA-hccp-p4jh-xqp3). Audit results are time-dependent; successful tests do not replace a fresh dependency audit before deployment.
 
+## Confirmed production rollout, 2026-12-29
+
+The operator deployed `ddb83d42` to Lightsail after a completed snapshot and verified encrypted SQL/environment/upload backups. GitHub CI, dependency audits and the full-history secret scan passed for that release. The production asset build and all three encryption migrations completed. Four legacy attachments were confirmed in private storage, with no remaining public references or missing private files.
+
+The dedicated `anabu1g_app@localhost` account was restricted to SELECT/INSERT/UPDATE/DELETE on the exact escaped schema grant; its password and APP_KEY were retained. Normal runtime operations use this account; future schema migrations require separately controlled migration access. The queue runs as www-data. The existing root-owned scheduler file runs once a minute as www-data, and cron is active/enabled. No duplicate scheduler was installed.
+
+After resolving privileged-account enrollment, the operator's production check reported `failed=0`. Independent public HTTPS requests confirmed HTTP 200 for the portal and staff login, HSTS, nosniff and Secure/HttpOnly/SameSite=Lax cookies. This is not an authenticated workflow or complete infrastructure audit. Off-machine recovery custody, an isolated production restore exercise and remaining plaintext identity fields remain explicit work items.
+
+## Standby preparation for the future barangay-owned hosting account
+
+Requested scope: prepare all five follow-up items without activating them on the current personal-account instance. Work is isolated on `codex/standby-security-toolkit`; do not treat these templates as already deployed or their activation gates as satisfied.
+
+| Item | Prepared artifact | Activation/review gate |
+| --- | --- | --- |
+| 1. Backup/recovery | `backup.sh`, `recover.sh`, `offsite-copy.sh` | New owner, public recovery certificate, off-server encrypted private key, dedicated backup DB credentials, protected destination, consistent cutover window and isolated restore drill. |
+| 2. AWS access/firewall | `aws-access-review.sh` | Explicit expected new account ID, named admins/root MFA, actual instance, both IP firewall families and tested SSH fallback. The script is read-only. |
+| 3. Server updates | `host-review.sh` | Refresh package metadata, inspect/simulate, review PHP/MySQL compatibility, take backups and approve the maintenance/reboot window. No script installs packages or reboots. |
+| 4. Alerts | `security:alerts`, encrypted queued notification and disabled scheduler filter | Explicit activation flags, designated recipients and verified SMTP delivery. Preview is the default; no real email was sent during preparation. The private JSON feed is available for future dashboard integration; a dashboard UI is not included. |
+| 5. Resident-data review | `security:privacy-inventory` | Read-only metadata by default, optional bounded ciphertext verification, official retention decisions and a tested search-compatible migration plan before changing identity fields. No records, IDs or audit evidence are converted or deleted. |
+
+Safe local preparation commands:
+
+```powershell
+php artisan security:prepare-migration --json
+php artisan security:prepare-migration --write --json
+php artisan security:privacy-inventory --json
+php artisan security:alerts --json
+```
+
+`--write` exports scripts plus an empty configuration example and manifest under the private disk's `security-standby/` directory. It refuses existing exports and public/symlinked destinations. Exporting is not activation. Every exported script defaults to a standby message; AWS calls, backup creation, extraction and host inspection require explicit flags. There are no hardcoded personal-account credentials, bucket, instance, domain or account ID.
+
+### Backup preparation details and limits
+
+- On a trusted recovery workstation, provision an encrypted RSA recovery private key (3072 bits or stronger) and its public X.509 certificate using OpenSSL. Keep the private key and passphrase outside the web application and off the hosting instance; only the public certificate belongs on the backup host. Losing that private key prevents recovery of these archives. The application's existing APP_KEY is preserved inside the encrypted environment component; do not regenerate it during migration.
+- The Ubuntu backup script uses streaming OpenSSL CMS AES-256-GCM with RSA-OAEP/SHA-256 key transport. It pipes SQL and TAR bytes directly to encryption, rather than writing plaintext intermediates or buffering entire backups in PHP. The MySQL defaults file must be owner-only readable and outside the application. Supply dedicated credentials sufficient for the selected routines/events/triggers dump options; do not expand the web runtime account to silence dump errors.
+- Consistent cutover backups explicitly require file-based maintenance mode and the known queue service to be inactive. The script does not stop/restart the site or queue itself. Configure that window and resume procedure before scheduling it; no backup timer or retention deletion was activated. Backup output must be outside the application, and incomplete sets retain a `.partial` suffix. Existing backup/status/toolkit folders and stale public development links are excluded from the upload archive to avoid recursion.
+- The optional S3 copy first checks the configured AWS account, expected bucket owner and all four public-access blocks. Each object PUT includes the expected owner and a checksum. Only the fixed encrypted components and non-sensitive manifest/checksums are uploaded. No bucket or IAM user is created, credentials are supplied by the operator's external AWS CLI configuration, and no objects are deleted. Components above 5 GB require a separately reviewed multipart uploader. Destination restore permissions, retention/immutability and read-back verification remain activation requirements.
+- Recovery verification checks exact checksum filenames, CMS decryption and TAR readability. It never prints the environment, resident filenames or decrypted contents. Explicit extraction requires a new private directory outside the application/backup, writes SQL/environment/TAR components only, and never imports SQL, unpacks TAR or modifies a live database. Restore the components into an independently created isolated environment, using credentials restricted to that test target, before approving cutover. Set new DB/mail/AWS credentials rather than blindly reusing the recovered old-host environment; preserve the effective application encryption key.
+- CMS archives are a separate portable format from the existing Laravel `.enc` snapshots. `security:verify-backups` still checks those legacy snapshots and its current live schedule is unchanged. Do not replace that operational verification flow merely by creating a CMS archive: assign off-host verification ownership/cadence and complete the corresponding monitoring handoff before relying on unattended CMS backups. Decryption/checksums establish file consistency, not independent proof of backup origin; use a trusted, access-controlled backup source.
+
+### Alert and privacy preparation details
+
+Both `SECURITY_ALERTS_ENABLED` and `SECURITY_ALERT_EMAIL_ENABLED` default to false; recipients default to empty. Preview does not write files or queue jobs. `--record`/`--send` refuse activation while disabled, and delivery rejects missing recipients or non-SMTP transports. Activated messages contain only whitelisted readiness check codes, use encrypted queue payloads, and have a configurable cooldown. No historical raw logs, resident details, tokens or credentials are copied into alerts. SMTP acceptance, actual delivery, incident ownership and notification escalation must be tested before enabling the scheduled dispatcher.
+
+Privacy inventory covers declared model casts and a reviewed set of plaintext fields. Its optional `--verify-storage` reads encrypted columns in chunks and reports authentication failures by count only, without automatic repair. Names, birth dates and other search-bound fields remain plaintext. Review data minimization, duplicated snapshots, export permissions and approved retention together with filtering/sorting/age calculations/imports before implementing further encryption. No automatic deletion or resident-number rewrite is part of this standby work.
+
+Reference for the portable archive implementation: [OpenSSL CMS streaming/encryption options](https://docs.openssl.org/3.0/man1/openssl-cms/).
+
+Standby validation: `composer ci:check` passed with 1,595 tests passed, two existing skips and 11,137 assertions; Pint and PHPStan passed. The 28 focused tests include safe defaults, disabled outbound delivery, private export/no overwrite, account/public-bucket refusal, encrypted queue payloads and privacy non-mutation. A real OpenSSL round trip over dummy SQL/environment/upload fixtures verified the portable encryption, private extraction and refusal of a truncated archive even after recomputing its file checksum. No real AWS request, SMTP delivery, host upgrade, reboot or live backup/restore was executed. Fresh Composer/npm lock audits returned zero advisories/vulnerabilities. The prepared private export contains five shell scripts, one empty configuration example and a standby manifest; the local privacy inventory covers eight declared models and prints no resident values. Activation and isolated production restore acceptance remain pending the new hosting account.
+
 ## Local operational effects and recovery
 
 - Existing sessions without a password fingerprint require a new login. Password resets revoke old sessions; validated password changes preserve the current session while invalidating old password proofs and remember tokens.
