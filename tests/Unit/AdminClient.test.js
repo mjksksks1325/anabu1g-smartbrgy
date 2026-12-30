@@ -205,15 +205,15 @@ test('online release displays the voter certification fee without a custom expir
 /** Mirrors App\CertificateType::staffEnteredDetails(), passed as window.CERTIFICATE_STAFF_DETAILS. */
 const STAFF_DETAILS = {
   'Barangay Clearance': [], 'Certificate of Residency': ['residing_since'], 'Certificate of Indigency': [],
-  'Registered Voter Certification': [], 'Barangay ID': [], 'First Time Jobseeker': ['years_of_residency'], 'Business Clearance': [],
+  'Registered Voter Certification': [], 'Barangay ID': [], 'First Time Jobseeker': ['residency_started_on', 'residency_verified', 'first_time_jobseeker_confirmed', 'oath_of_undertaking_confirmed'], 'Business Clearance': [],
 };
 
-/** A dialog holding the two staff-entered detail groups, as the dashboard renders them. */
+/** The staff detail groups rendered in both issuance dialogs. */
 function detailContainer() {
-  const groups = ['residing_since', 'years_of_residency'].map(detail => {
+  const groups = ['residing_since', 'residency_started_on', 'residency_verified', 'first_time_jobseeker_confirmed', 'oath_of_undertaking_confirmed'].map(detail => {
     const group = { hidden: true, dataset: { certificateDetail: detail } };
     group.input = {
-      value: '', required: false, type: detail === 'years_of_residency' ? 'number' : 'month', focused: false,
+      value: detail.endsWith('_confirmed') || detail === 'residency_verified' ? '1' : '', checked: false, required: false, type: detail === 'residing_since' ? 'month' : (detail === 'residency_started_on' ? 'date' : 'checkbox'), focused: false,
       closest: () => group, checkValidity() { return this.value !== ''; }, reportValidity() {}, focus() { this.focused = true; },
     };
     group.querySelector = () => group.input;
@@ -277,29 +277,36 @@ test('previewing a release opens the unsaved certificate with the residency deta
   ]);
 });
 
-test('onsite issuance shows the years of residency field only for First Time Jobseeker and sends it as a number', async () => {
+test('onsite jobseeker issuance requires the actual start date and all confirmations and clears them on type change', async () => {
   const { context, fields } = await client();
   context.window.CERTIFICATE_FEES = FEE_SCHEDULE;
   context.window.CERTIFICATE_STAFF_DETAILS = STAFF_DETAILS;
   const form = detailContainer();
-  const [since, years] = form.groups;
+  const [since, started, ...confirmations] = form.groups;
   const type = { value: 'First Time Jobseeker' };
   fields.set('manual-certificate-form', form);
   fields.set('manual-certificate-type', type);
   fields.set('manual-certificate-fee', { value: '' });
 
   context.updateManualCertificateFee();
-  assert.equal(years.hidden, false);
-  assert.equal(years.input.required, true);
+  assert.equal(started.hidden, false);
+  assert.equal(started.input.required, true);
   assert.equal(since.hidden, true);
-  years.input.value = '18';
-  assert.deepEqual({ ...context.certificateDetailPayload(form) }, { years_of_residency: 18 });
+  started.input.value = '2026-06-30';
+  assert.equal(context.incompleteCertificateDetail(form), confirmations[0].input);
+  confirmations.forEach(group => { group.input.checked = true; });
+  assert.equal(context.incompleteCertificateDetail(form), null);
+  assert.deepEqual({ ...context.certificateDetailPayload(form) }, {
+    residency_started_on: '2026-06-30', residency_verified: 1,
+    first_time_jobseeker_confirmed: 1, oath_of_undertaking_confirmed: 1,
+  });
 
   type.value = 'Barangay Clearance';
   context.updateManualCertificateFee();
-  assert.equal(years.hidden, true);
-  assert.equal(years.input.required, false);
-  assert.equal(years.input.value, '');
+  assert.equal(started.hidden, true);
+  assert.equal(started.input.required, false);
+  assert.equal(started.input.value, '');
+  confirmations.forEach(group => assert.equal(group.input.checked, false));
   assert.deepEqual({ ...context.certificateDetailPayload(form) }, {});
 });
 

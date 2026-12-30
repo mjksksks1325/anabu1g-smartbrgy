@@ -30,7 +30,11 @@ class IssueCertificate
      *     address?: string,
      *     purpose?: string|null,
      *     residing_since?: string|null,
-     *     years_of_residency?: int|null
+     *     years_of_residency?: int|null,
+     *     residency_started_on?: string|null,
+     *     residency_verified?: bool|int|string|null,
+     *     first_time_jobseeker_confirmed?: bool|int|string|null,
+     *     oath_of_undertaking_confirmed?: bool|int|string|null
      * }  $attributes
      */
     public function handle(
@@ -165,7 +169,7 @@ class IssueCertificate
      * also keep the residency detail staff confirmed, and Residency records whether a verified voter
      * registration existed so its wording only calls the resident a registered voter when that was checked.
      *
-     * @param  array{resident_name: string, address?: string, residing_since?: string|null, years_of_residency?: int|null}  $attributes
+     * @param  array{resident_name: string, address?: string, residing_since?: string|null, years_of_residency?: int|null, residency_started_on?: string|null, residency_verified?: bool|int|string|null, first_time_jobseeker_confirmed?: bool|int|string|null, oath_of_undertaking_confirmed?: bool|int|string|null}  $attributes
      * @return array<string, mixed>
      */
     public function snapshot(CertificateType $certificateType, ?Resident $resident, array $attributes, ?DocumentRequest $documentRequest): array
@@ -185,6 +189,17 @@ class IssueCertificate
 
         foreach ($certificateType->staffEnteredDetails() as $detail) {
             $snapshot[$detail] = $attributes[$detail] ?? null;
+        }
+
+        if ($certificateType === CertificateType::FirstTimeJobseeker && is_string($snapshot['residency_started_on'] ?? null) && $snapshot['residency_started_on'] !== '' && $this->jobseekerResidencyProblem($snapshot) === null) {
+            $startedOn = CarbonImmutable::parse($snapshot['residency_started_on']);
+            $today = CarbonImmutable::today();
+            $months = ($today->year - $startedOn->year) * 12 + $today->month - $startedOn->month;
+            if ($startedOn->addMonthsNoOverflow($months)->greaterThan($today)) {
+                $months--;
+            }
+            $snapshot['years_of_residency'] = intdiv($months, 12);
+            $snapshot['months_of_residency'] = $months % 12;
         }
 
         if ($certificateType === CertificateType::CertificateOfResidency) {
@@ -214,6 +229,15 @@ class IssueCertificate
 
         $birthDate = filled($snapshot['date_of_birth'] ?? null) ? CarbonImmutable::parse($snapshot['date_of_birth']) : null;
 
+        if ($certificateType === CertificateType::FirstTimeJobseeker) {
+            $problem = $this->jobseekerResidencyProblem($snapshot);
+            if ($problem !== null) {
+                throw CertificateIssuanceException::invalidDetail($problem);
+            }
+
+            return;
+        }
+
         if (filled($snapshot['residing_since'] ?? null)) {
             $residingSince = CarbonImmutable::createFromFormat('!Y-m', $snapshot['residing_since']);
 
@@ -226,13 +250,6 @@ class IssueCertificate
             }
         }
 
-        if (isset($snapshot['years_of_residency']) && $birthDate !== null) {
-            $age = (int) floor($birthDate->diffInYears(today()));
-
-            if ((int) $snapshot['years_of_residency'] > $age) {
-                throw CertificateIssuanceException::invalidDetail("Years of residency cannot be more than the resident's age ({$age}).");
-            }
-        }
     }
 
     private function ensureResidentIsEligible(?Resident $resident, CertificateType $certificateType): void
@@ -250,5 +267,32 @@ class IssueCertificate
         if (! $eligibility['eligible']) {
             throw CertificateIssuanceException::residentIsNotEligible($eligibility['reasons'][0]);
         }
+    }
+
+    /** @param array<string, mixed> $snapshot */
+    public function jobseekerResidencyProblem(array $snapshot): ?string
+    {
+        $value = $snapshot['residency_started_on'] ?? null;
+        if (! filled($value)) {
+            return null;
+        }
+        if (! is_string($value) || ! CarbonImmutable::canBeCreatedFromFormat($value, '!Y-m-d')) {
+            return 'Enter a valid actual residency start date.';
+        }
+        $startedOn = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        if ($startedOn === null || $startedOn->format('Y-m-d') !== $value) {
+            return 'Enter a valid actual residency start date.';
+        }
+        if ($startedOn->isAfter(CarbonImmutable::today())) {
+            return 'Actual residency start date cannot be in the future.';
+        }
+        if (filled($snapshot['date_of_birth'] ?? null) && $startedOn->isBefore(CarbonImmutable::parse($snapshot['date_of_birth']))) {
+            return 'Actual residency start date cannot be earlier than the resident\'s date of birth.';
+        }
+        if ($startedOn->addMonthsNoOverflow(6)->isAfter(CarbonImmutable::today())) {
+            return 'First Time Jobseeker certification requires at least six months of verified residency in Anabu I-G.';
+        }
+
+        return null;
     }
 }

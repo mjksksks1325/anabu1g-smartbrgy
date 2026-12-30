@@ -2583,5 +2583,10 @@
     "This name does not fit the Barangay ID's approved name area, even at the smallest type allowed (7 pt), so the ID cannot be printed. Nothing has been shortened, and the name should not be shortened to make it fit. Ask a supervisor to review it: the barangay has to approve a layout for names this long.": "Hindi kasya ang pangalang ito sa aprubadong lugar para sa pangalan sa Barangay ID, kahit sa pinakamaliit na pinapayagang laki ng titik (7 pt), kaya hindi mai-print ang ID. Walang pinaikli, at hindi dapat paikliin ang pangalan para lang magkasya. Ipasuri ito sa supervisor: kailangang aprubahan ng barangay ang layout para sa ganito kahabang pangalan.",
     "Continue to workspace": "Magpatuloy sa workspace",
     "Continue setup": "Ipagpatuloy ang pag-setup",
-    "Set up two-factor authentication before opening the staff workspace.": "I-set up muna ang two-factor authentication bago buksan ang staff workspace."
+    "Set up two-factor authentication before opening the staff workspace.": "I-set up muna ang two-factor authentication bago buksan ang staff workspace.",
+    "Actual residency start date": "Aktuwal na petsa ng pagsisimula ng paninirahan",
+    "Residency verified by staff": "Naberipika ng kawani ang paninirahan",
+    "First-time jobseeker eligibility confirmed by staff": "Nakumpirma ng kawani ang pagiging kwalipikadong first-time jobseeker",
+    "Signed Oath of Undertaking confirmed by staff": "Nakumpirma ng kawani ang pirmadong Oath of Undertaking",
+    "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview.": "Gamitin ang beripikadong petsa ng aktuwal na pagsisimula ng paninirahan sa Anabu I-G, hindi ang petsa ng paggawa ng rekord. Kailangan ang hindi bababa sa anim na buwan. Awtomatikong kinukuwenta ang mga taon at buwan sa preview ng sertipiko."
 }

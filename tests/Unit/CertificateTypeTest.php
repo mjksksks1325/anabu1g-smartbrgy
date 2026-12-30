@@ -41,7 +41,7 @@ test('each certificate names the official template it follows and the details th
         ->and(CertificateType::BarangayClearance->officialReferences())->toBe([])
         ->and(CertificateType::RegisteredVoterCertification->requiredDetails())->toContain('nationality', 'photo')
         ->and(CertificateType::CertificateOfResidency->staffEnteredDetails())->toBe(['residing_since'])
-        ->and(CertificateType::FirstTimeJobseeker->staffEnteredDetails())->toBe(['years_of_residency'])
+        ->and(CertificateType::FirstTimeJobseeker->staffEnteredDetails())->toBe(['residency_started_on', 'residency_verified', 'first_time_jobseeker_confirmed', 'oath_of_undertaking_confirmed'])
         ->and(CertificateType::BusinessClearance->staffEnteredDetails())->toBe([])
         ->and(CertificateType::detailLabel('photo'))->toBe('Resident photo');
 });

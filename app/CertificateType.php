@@ -96,12 +96,16 @@ enum CertificateType: string
     }
 
     /**
-     * Details staff confirm at issuance because the resident record does not hold them.
+     * Details and verification confirmations staff supply at issuance because the resident record does not hold them.
      *
-     * @return list<'residing_since'|'years_of_residency'>
+     * @return list<string>
      */
     public function staffEnteredDetails(): array
     {
+        if ($this === self::FirstTimeJobseeker) {
+            return ['residency_started_on', 'residency_verified', 'first_time_jobseeker_confirmed', 'oath_of_undertaking_confirmed'];
+        }
+
         return array_values(array_intersect(['residing_since', 'years_of_residency'], $this->requiredDetails()));
     }
 
@@ -121,6 +125,10 @@ enum CertificateType: string
             'photo' => 'Resident photo',
             'residing_since' => 'Resident since (month and year)',
             'years_of_residency' => 'Years of residency in Anabu I-G',
+            'residency_started_on' => 'Actual residency start date',
+            'residency_verified' => 'Residency verified by staff',
+            'first_time_jobseeker_confirmed' => 'First-time jobseeker eligibility confirmed by staff',
+            'oath_of_undertaking_confirmed' => 'Signed Oath of Undertaking confirmed by staff',
             default => $detail,
         };
     }

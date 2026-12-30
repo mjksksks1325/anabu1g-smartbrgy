@@ -116,6 +116,10 @@ class IssuedCertificateController extends Controller
         try {
             $certificate = $issueCertificate->handle(
                 attributes: [
+                    'residency_started_on' => $request->filled('residency_started_on') ? $request->string('residency_started_on')->toString() : null,
+                    'residency_verified' => $request->boolean('residency_verified'),
+                    'first_time_jobseeker_confirmed' => $request->boolean('first_time_jobseeker_confirmed'),
+                    'oath_of_undertaking_confirmed' => $request->boolean('oath_of_undertaking_confirmed'),
                     'certificate_type' => $documentRequest->document_type,
                     'resident_name' => $documentRequest->full_name,
                     'purpose' => $documentRequest->purpose,
@@ -145,6 +149,7 @@ class IssuedCertificateController extends Controller
         Gate::authorize('documents.issue');
         $details = $request->validate(StoreIssuedCertificateRequest::staffEnteredDetailRules());
         $readiness = $checkReadiness->check($documentRequest, [
+            ...$details,
             'residing_since' => $details['residing_since'] ?? null,
             'years_of_residency' => isset($details['years_of_residency']) ? (int) $details['years_of_residency'] : null,
         ]);

@@ -44,7 +44,7 @@
         </x-slot>
         <h1>BARANGAY CERTIFICATION</h1>
         <p class="subtitle"><strong><em>(First Time Jobseekers Assistance Act- RA 11261)</em></strong></p>
-        <p>This is to certify that Mr./Ms. <span class="fill upper">{{ $document->fullName() }}</span>, a resident of <span class="fill upper">{{ $document->address() }}</span>@unless ($document->addressNamesBarangay()), <strong>Barangay Anabu I-G, City of Imus, Cavite</strong>@endunless for <span class="fill">{{ $document->yearsOfResidency() }}</span> years is a qualified availee of <strong>RA 11261</strong> or the <strong><em>First Time Jobseekers Act of 2019.</em></strong></p>
+        <p>This is to certify that Mr./Ms. <span class="fill upper">{{ $document->fullName() }}</span>, a resident of <span class="fill upper">{{ $document->address() }}</span>@unless ($document->addressNamesBarangay()), <strong>Barangay Anabu I-G, City of Imus, Cavite</strong>@endunless for <span class="fill">{{ $document->residencyDuration() }}</span> is a qualified availee of <strong>RA 11261</strong> or the <strong><em>First Time Jobseekers Act of 2019.</em></strong></p>
         <p>I further certify that the holder/ bearer was informed of his/her rights. Including the duties and responsibilities accorder by RA 11261 through the Oath of Undertaking he/she has signed and executed in the presence of our Barangay Official.</p>
         <p>Signed this <x-certificate.day :date="$document->issuedAt()" /> in Barangay Anabu I-G, City of Imus Cavite.</p>
         <p>This Certification is valid only <strong>{{ $document->validUntil()?->format('F d, Y') }}</strong>. (one (1) year from issuance).</p>
@@ -55,7 +55,7 @@
             <p class="jobseeker-signature" data-keep-clear><span class="fill upper">{{ $document->fullName() }}</span><span>First Time Jobseeker</span></p>
         </x-slot>
         <h1>OATH OF UNDERTAKING</h1>
-        <p>I, <span class="fill upper">{{ $document->fullName() }}</span>, <span class="fill">{{ $document->ageAtIssue() }}</span> years of age, resident of <span class="fill upper">{{ $document->address() }}</span>{{ $document->addressNamesBarangay() ? '' : ', Barangay Anabu I-G, City of Imus, Cavite' }} for <span class="fill">{{ $document->yearsOfResidency() }}</span> years. Availing the benefits of <strong>Republic Act 11261,</strong> otherwise known as the <strong>First Time Jobseekers Act of 2019,</strong> do hereby declare, agree and undertake to abide and be bound by the following;</p>
+        <p>I, <span class="fill upper">{{ $document->fullName() }}</span>, <span class="fill">{{ $document->ageAtIssue() }}</span> years of age, resident of <span class="fill upper">{{ $document->address() }}</span>{{ $document->addressNamesBarangay() ? '' : ', Barangay Anabu I-G, City of Imus, Cavite' }} for <span class="fill">{{ $document->residencyDuration() }}</span>. Availing the benefits of <strong>Republic Act 11261,</strong> otherwise known as the <strong>First Time Jobseekers Act of 2019,</strong> do hereby declare, agree and undertake to abide and be bound by the following;</p>
         <ol>
             <li>That this is the first time that I will Actively look for a job, and therefore requesting that a Barangay Certification be issued in my favor to avail the benefits of the law;</li>
             <li>That I am aware that the benefit and privilege/s under the said law shall be valid only for one (1) year from the date that the Barangay Certification is issued;</li>

@@ -715,7 +715,7 @@ function certificateFee(type) {
 
 /**
  * Details staff confirm when issuing a certificate whose template prints them (App\CertificateType::staffEnteredDetails(),
- * passed as window.CERTIFICATE_STAFF_DETAILS): "residing_since" for Residency, "years_of_residency" for First Time Jobseeker.
+ * passed as window.CERTIFICATE_STAFF_DETAILS), including verified residency and eligibility for First Time Jobseeker.
  */
 function certificateStaffDetails(type) {
   return certificateEntry(window.CERTIFICATE_STAFF_DETAILS, type) || [];
@@ -730,7 +730,10 @@ function syncCertificateDetailFields(container, type) {
     group.hidden = !shown;
     if (!input) return;
     input.required = shown;
-    if (!shown) input.value = '';
+    if (!shown) {
+      if (input.type === 'checkbox') input.checked = false;
+      else input.value = '';
+    }
   });
 }
 
@@ -739,7 +742,7 @@ function certificateDetailPayload(container) {
   const payload = {};
   (container?.querySelectorAll('[data-certificate-detail]:not([hidden]) input') || []).forEach(input => {
     const detail = input.closest('[data-certificate-detail]').dataset.certificateDetail;
-    payload[detail] = input.value === '' ? null : (input.type === 'number' ? Number(input.value) : input.value);
+    payload[detail] = input.type === 'checkbox' ? (input.checked ? 1 : 0) : (input.value === '' ? null : (input.type === 'number' ? Number(input.value) : input.value));
   });
   return payload;
 }
@@ -747,7 +750,7 @@ function certificateDetailPayload(container) {
 /** The first visible detail field that is empty or invalid, so staff can complete it before issuing. */
 function incompleteCertificateDetail(container) {
   return [...(container?.querySelectorAll('[data-certificate-detail]:not([hidden]) input') || [])]
-    .find(input => input.value === '' || (typeof input.checkValidity === 'function' && !input.checkValidity())) || null;
+    .find(input => (input.type === 'checkbox' ? !input.checked : input.value === '') || (typeof input.checkValidity === 'function' && !input.checkValidity())) || null;
 }
 
 /** "PHP 25.00", "Free", or for a fee the barangay has not confirmed "PHP 200.00 (not yet confirmed)". */

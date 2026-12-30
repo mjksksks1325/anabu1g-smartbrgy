@@ -115,8 +115,8 @@ test('residency and first time jobseeker certificates need the residency detail 
     'no resident since month' => [CertificateType::CertificateOfResidency, [], 'Complete these details before issuing this certificate: Resident since (month and year).'],
     'resident since in the future' => [CertificateType::CertificateOfResidency, ['residing_since' => '2026-11'], 'Resident since cannot be later than this month.'],
     'resident since before birth' => [CertificateType::CertificateOfResidency, ['residing_since' => '2000-04'], "Resident since cannot be earlier than the resident's date of birth."],
-    'no years of residency' => [CertificateType::FirstTimeJobseeker, [], 'Complete these details before issuing this certificate: Years of residency in Anabu I-G.'],
-    'more years than the resident has lived' => [CertificateType::FirstTimeJobseeker, ['years_of_residency' => 27], "Years of residency cannot be more than the resident's age (26)."],
+    'no verified residency details' => [CertificateType::FirstTimeJobseeker, [], 'Complete these details before issuing this certificate: Actual residency start date, Residency verified by staff, First-time jobseeker eligibility confirmed by staff, Signed Oath of Undertaking confirmed by staff.'],
+    'residency started before birth' => [CertificateType::FirstTimeJobseeker, ['residency_started_on' => '2000-05-09', 'residency_verified' => true, 'first_time_jobseeker_confirmed' => true, 'oath_of_undertaking_confirmed' => true], "Actual residency start date cannot be earlier than the resident's date of birth."],
 ]);
 
 test('staff-entered residency details must be a month and a whole number of years', function () {
@@ -365,7 +365,8 @@ test('first time jobseeker certificates and their QR verification stay valid for
 
     $this->actingAs(User::factory()->assignedOperations()->create())->postJson(route('staff.issued-certificates.store'), [
         'certificate_type' => CertificateType::FirstTimeJobseeker->value, 'resident_id' => $resident->id,
-        'resident_name' => $resident->full_name, 'address' => $resident->address, 'years_of_residency' => 20,
+        'resident_name' => $resident->full_name, 'address' => $resident->address, 'residency_started_on' => '2006-01-15',
+        'residency_verified' => true, 'first_time_jobseeker_confirmed' => true, 'oath_of_undertaking_confirmed' => true,
     ])->assertOk();
     $certificate = IssuedCertificate::query()->sole();
 

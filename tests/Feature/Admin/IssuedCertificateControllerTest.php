@@ -94,7 +94,7 @@ it('issues every supported online request with the server fee and a real QR file
     ]);
 
     $response = $this->actingAs($user)
-        ->postJson(route('staff.document-requests.issue', $documentRequest), ['residing_since' => '2000-01', 'years_of_residency' => 20]);
+        ->postJson(route('staff.document-requests.issue', $documentRequest), ['residing_since' => '2000-01', 'residency_started_on' => '2000-01-01', 'residency_verified' => true, 'first_time_jobseeker_confirmed' => true, 'oath_of_undertaking_confirmed' => true]);
 
     $response
         ->assertOk()

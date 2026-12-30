@@ -49,11 +49,15 @@ class StoreIssuedCertificateRequest extends FormRequest
         return [
             'residing_since' => ['nullable', 'date_format:Y-m'],
             'years_of_residency' => ['nullable', 'integer', 'min:0', 'max:130'],
+            'residency_started_on' => ['nullable', 'date_format:Y-m-d'],
+            'residency_verified' => ['nullable', 'boolean'],
+            'first_time_jobseeker_confirmed' => ['nullable', 'boolean'],
+            'oath_of_undertaking_confirmed' => ['nullable', 'boolean'],
         ];
     }
 
     /**
-     * @return array{certificate_type: string, resident_id: int|null, resident_name: string, address: string, purpose: string|null, residing_since: string|null, years_of_residency: int|null}
+     * @return array{certificate_type: string, resident_id: int|null, resident_name: string, address: string, purpose: string|null, residing_since: string|null, years_of_residency: int|null, residency_started_on: string|null, residency_verified: bool, first_time_jobseeker_confirmed: bool, oath_of_undertaking_confirmed: bool}
      */
     public function certificateAttributes(): array
     {
@@ -67,6 +71,10 @@ class StoreIssuedCertificateRequest extends FormRequest
                 : null,
             'residing_since' => $this->filled('residing_since') ? $this->string('residing_since')->toString() : null,
             'years_of_residency' => $this->filled('years_of_residency') ? $this->integer('years_of_residency') : null,
+            'residency_started_on' => $this->filled('residency_started_on') ? $this->string('residency_started_on')->toString() : null,
+            'residency_verified' => $this->boolean('residency_verified'),
+            'first_time_jobseeker_confirmed' => $this->boolean('first_time_jobseeker_confirmed'),
+            'oath_of_undertaking_confirmed' => $this->boolean('oath_of_undertaking_confirmed'),
         ];
     }
 }

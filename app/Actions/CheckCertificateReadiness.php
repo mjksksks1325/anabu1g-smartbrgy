@@ -21,7 +21,7 @@ class CheckCertificateReadiness
     public function __construct(private IssueCertificate $issueCertificate) {}
 
     /**
-     * @param  array{residing_since?: string|null, years_of_residency?: int|null}  $staffDetails  Details staff enter at issuance.
+     * @param  array{residing_since?: string|null, years_of_residency?: int|null, residency_started_on?: string|null, residency_verified?: bool|int|string|null, first_time_jobseeker_confirmed?: bool|int|string|null, oath_of_undertaking_confirmed?: bool|int|string|null}  $staffDetails  Details staff enter at issuance.
      * @return array{type: CertificateType|null, resident: Resident|null, problems: list<string>, verifications: list<string>, reasons: list<string>, missing: list<string>, snapshot: array<string, mixed>, photo: string|null}
      */
     public function check(DocumentRequest $documentRequest, array $staffDetails = []): array
@@ -48,10 +48,17 @@ class CheckCertificateReadiness
         }
 
         $result['snapshot'] = $this->issueCertificate->snapshot($type, $resident, [
+            ...$staffDetails,
             'resident_name' => $documentRequest->full_name,
             'residing_since' => $staffDetails['residing_since'] ?? null,
             'years_of_residency' => isset($staffDetails['years_of_residency']) ? (int) $staffDetails['years_of_residency'] : null,
         ], $documentRequest);
+        if ($type === CertificateType::FirstTimeJobseeker) {
+            $problem = $this->issueCertificate->jobseekerResidencyProblem($result['snapshot']);
+            if ($problem !== null) {
+                $result['problems'][] = $problem;
+            }
+        }
         $disk = Storage::disk('local');
         $result['photo'] = $resident?->photo_path !== null && $disk->exists($resident->photo_path) ? $resident->photo_path : null;
         $result['missing'] = CertificateDocument::missingFor($type, $result['snapshot'], $documentRequest->purpose, $result['photo'] !== null);

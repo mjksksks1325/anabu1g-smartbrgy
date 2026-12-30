@@ -58,9 +58,15 @@ final class CertificateDocument
      */
     public static function missingFor(CertificateType $type, array $snapshot, ?string $purpose, bool $hasPhoto): array
     {
-        $missing = array_filter($type->requiredDetails(), fn (string $detail): bool => ! match ($detail) {
+        $required = $type->requiredDetails();
+        // New issuance snapshots contain the start-date key; historical reprints keep their recorded years.
+        if ($type === CertificateType::FirstTimeJobseeker && array_key_exists('residency_started_on', $snapshot)) {
+            $required = [...array_diff($required, ['years_of_residency']), ...$type->staffEnteredDetails()];
+        }
+        $missing = array_filter($required, fn (string $detail): bool => ! match ($detail) {
             'photo' => $hasPhoto,
             'purpose' => filled($purpose),
+            'residency_verified', 'first_time_jobseeker_confirmed', 'oath_of_undertaking_confirmed' => in_array($snapshot[$detail] ?? null, [true, 1, '1'], true),
             default => filled($snapshot[$detail] ?? null),
         });
 
@@ -186,6 +192,25 @@ final class CertificateDocument
         $years = $this->snapshot()['years_of_residency'] ?? null;
 
         return is_numeric($years) ? (int) $years : null;
+    }
+
+    public function residencyDuration(): string
+    {
+        $years = $this->yearsOfResidency();
+        if (! array_key_exists('months_of_residency', $this->snapshot())) {
+            return $years.' years';
+        }
+
+        $months = (int) $this->snapshot()['months_of_residency'];
+        $parts = [];
+        if ($years > 0) {
+            $parts[] = $years.($years === 1 ? ' year' : ' years');
+        }
+        if ($months > 0 || $parts === []) {
+            $parts[] = $months.($months === 1 ? ' month' : ' months');
+        }
+
+        return implode(' and ', $parts);
     }
 
     /**
