@@ -7,6 +7,22 @@ use App\Models\Resident;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 
+test('released jobseeker request history preserves once-only eligibility after an older certificate was purged', function (string $status, CertificateType $type, bool $eligible) {
+    $resident = Resident::factory()->create();
+    DocumentRequest::query()->create([
+        'reference_code' => 'REQ-HISTORICAL-JOBSEEKER', 'resident_id' => $resident->id,
+        'full_name' => $resident->full_name, 'address' => $resident->address,
+        'document_type' => $type->value, 'status' => $status,
+    ]);
+    expect($resident->certificateEligibility(CertificateType::FirstTimeJobseeker)['eligible'])->toBe($eligible);
+    $this->assertDatabaseEmpty('issued_certificates');
+})->with([
+    'released jobseeker request' => ['released', CertificateType::FirstTimeJobseeker, false],
+    'pending jobseeker request' => ['pending', CertificateType::FirstTimeJobseeker, true],
+    'rejected jobseeker request' => ['rejected', CertificateType::FirstTimeJobseeker, true],
+    'another document released' => ['released', CertificateType::BarangayClearance, true],
+]);
+
 test('jobseeker issuance freezes completed calendar years and months instead of trusting supplied totals', function (string $today, string $startedOn, int $years, int $months, string $duration) {
     Storage::fake('public');
     $this->travelTo($today.' 09:00:00');

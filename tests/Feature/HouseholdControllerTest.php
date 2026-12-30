@@ -9,6 +9,7 @@ use App\Models\Resident;
 use App\Models\User;
 use App\Models\VoterRegistration;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** @return array<string, mixed> */
@@ -20,6 +21,33 @@ function householdResidentPayload(array $overrides = []): array
         ...$overrides,
     ]);
 }
+
+it('searches household identities without reading every encrypted address', function () {
+    $matching = Household::factory()->create(['household_number' => 'HH-000901', 'household_name' => 'Garcia family']);
+    Household::factory()->count(205)->create(['household_name' => 'Other family', 'address' => 'Garcia street']);
+    $this->actingAs(User::factory()->assignedOperations()->create());
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    try {
+        $this->getJson(route('staff.households.index', ['search' => 'Garcia', 'search_in' => 'identity']))
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $matching->id);
+        $reads = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'from "households"'))->count();
+        expect($reads)->toBe(2);
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+});
+
+it('supports explicit encrypted address searches without mixing in identity matches', function () {
+    $match = Household::factory()->create(['address' => 'Private Lotus Street']);
+    Household::factory()->create(['household_name' => 'Lotus family', 'address' => 'Other street']);
+    $this->actingAs(User::factory()->assignedOperations()->create())
+        ->getJson(route('staff.households.index', ['search' => 'Lotus', 'search_in' => 'address']))
+        ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $match->id);
+    $this->getJson(route('staff.households.index', ['search' => 'Lotus', 'search_in' => 'unsupported']))
+        ->assertUnprocessable()->assertJsonValidationErrors('search_in');
+});
 
 it('keeps existing residents valid without assigning a household', function () {
     $resident = Resident::factory()->create();
@@ -34,6 +62,8 @@ it('renders household controls inside the existing staff resident dashboard', fu
         ->assertOk()
         ->assertSee('id="modal-resident"', false)
         ->assertSee('id="res-household-id"', false)
+        ->assertSee('id="res-household-search-in"', false)
+        ->assertSee('id="household-search-in"', false)
         ->assertSee('id="res-household-relationship"', false)
         ->assertSee('id="res-household-head"', false)
         ->assertSee('id="modal-households"', false)

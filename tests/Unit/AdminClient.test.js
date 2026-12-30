@@ -74,6 +74,72 @@ test('a folder movement alert opens the matching RFID movement history', async (
   assert.deepEqual(destinations, ['/staff/rfid-file-tracking?search=F-005#movement-18']);
 });
 
+test('certificate polling skips unchanged cards but renders changed data, manual refreshes and replaced boards', async () => {
+  const { context, fields } = await client();
+  fields.set('cert-kanban-board', {});
+  let renders = 0;
+  let requests = 0;
+  let total = 0;
+  context.renderCertKanban = () => { renders++; };
+  context.fetch = async () => { requests++; return { ok: true, json: async () => ({ data: [], total, counts: {} }) }; };
+
+  await context.loadCertBoard();
+  assert.equal(requests, 4);
+  assert.equal(renders, 1);
+  await context.loadCertBoard({ poll: true });
+  assert.equal(renders, 1);
+  total = 1;
+  await context.loadCertBoard({ poll: true });
+  assert.equal(renders, 2);
+  fields.set('cert-kanban-board', {});
+  await context.loadCertBoard({ poll: true });
+  assert.equal(renders, 3);
+  await context.loadCertBoard();
+  assert.equal(renders, 4);
+});
+
+test('certificate polling uses fifteen seconds, refreshes immediately and stops on hidden or inactive screens', async () => {
+  const { context, fields } = await client();
+  const intervals = [];
+  let active = true;
+  let refreshes = 0;
+  fields.set('screen-certificates', { classList: { contains: () => active } });
+  context.setInterval = (callback, milliseconds) => { intervals.push({ callback, milliseconds }); return 1; };
+  context.loadCertBoard = async () => { refreshes++; };
+  context.startDocumentRequestLiveRefresh();
+  assert.equal(refreshes, 1);
+  assert.equal(intervals[0].milliseconds, 15000);
+  intervals[0].callback();
+  assert.equal(refreshes, 2);
+  active = false;
+  intervals[0].callback();
+  assert.equal(refreshes, 2);
+  active = true;
+  context.document.hidden = true;
+  intervals[0].callback();
+  assert.equal(refreshes, 2);
+});
+
+test('household selection and management send the chosen identity or address search scope', async () => {
+  const { context, fields } = await client();
+  const requests = [];
+  context.householdApi = async url => { requests.push(new URL(url, 'http://localhost')); return { data: [], total: 0 }; };
+  context.householdPagination = () => {};
+  context.Option = class { constructor(text, value) { this.text = text; this.value = value; } };
+  fields.set('res-household-search', { value: 'HH-000001' });
+  fields.set('res-household-id', { value: '', selectedOptions: [], replaceChildren() {} });
+  fields.set('household-search', { value: 'Lotus Street' });
+  fields.set('household-search-in', { value: 'address' });
+  fields.set('household-list', { innerHTML: '', querySelector: () => true });
+  await context.loadResidentHouseholds();
+  await context.loadManagedHouseholds();
+  assert.equal(requests[0].searchParams.get('search_in'), 'identity');
+  assert.equal(requests[0].searchParams.get('search'), 'HH-000001');
+  assert.equal(requests[1].searchParams.get('search_in'), 'address');
+  assert.equal(requests[1].searchParams.get('search'), 'Lotus Street');
+  assert.equal(context.messages.length, 0);
+});
+
 async function client() {
   const fields = new Map();
   const windowEvents = new Map();

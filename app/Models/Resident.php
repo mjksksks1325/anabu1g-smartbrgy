@@ -253,7 +253,8 @@ class Resident extends Model
         }
 
         if ($certificateType === CertificateType::FirstTimeJobseeker
-            && $this->issuedCertificates()->where('certificate_type', $certificateType->value)->exists()) {
+            && ($this->issuedCertificates()->where('certificate_type', $certificateType->value)->exists()
+                || $this->documentRequests()->where('document_type', $certificateType->value)->where('status', 'released')->exists())) {
             $reasons[] = 'A First Time Jobseeker certificate has already been issued to this resident.';
         }
 

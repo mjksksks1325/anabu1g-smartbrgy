@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\IssueAdditionalCertificate;
+use App\Actions\StoreCertificateEvidence;
 use App\AdditionalCertificateType;
 use App\Models\CertificateEvidence;
 use App\Models\IssuedCertificate;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Models\VoterRegistration;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     Storage::fake('local');
@@ -32,6 +34,37 @@ function probationIssuer(): User
 {
     return User::factory()->create(['role' => 'staff', 'name' => 'Records Officer', 'staff_permissions' => ['documents.view', 'documents.issue', 'documents.print']]);
 }
+
+test('wide evidence photos are resized without changing their aspect ratio', function () {
+    $resident = probationResident();
+    $this->actingAs(probationIssuer())->post(route('staff.additional-certificates.evidence.store', ['probation', $resident]), [
+        'photos' => [UploadedFile::fake()->image('wide.jpg', 3000, 600)],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $evidence = CertificateEvidence::query()->sole();
+    expect($evidence->width)->toBe(2400);
+    expect($evidence->height)->toBe(480);
+    $dimensions = getimagesizefromstring(Storage::disk('local')->get($evidence->path));
+    expect(array_slice($dimensions, 0, 2))->toBe([2400, 480]);
+    Storage::disk('public')->assertMissing($evidence->path);
+});
+
+test('evidence processing refuses insufficient bitmap memory before decoding or writing files', function () {
+    $resident = probationResident();
+    $staff = probationIssuer();
+    $file = UploadedFile::fake()->image('memory.jpg', 900, 900);
+    $originalLimit = ini_get('memory_limit');
+    try {
+        ini_set('memory_limit', (string) (memory_get_usage(true) + 16 * 1024 * 1024));
+        app(StoreCertificateEvidence::class)->handle($file, $resident, AdditionalCertificateType::Probation, $staff);
+        $this->fail('The bitmap memory guard must refuse this upload.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['photos' => ['This photograph has too many pixels for the available server memory. Resize it and upload it again.']]);
+    } finally {
+        ini_set('memory_limit', $originalLimit);
+    }
+    $this->assertDatabaseEmpty('certificate_evidence');
+    expect(Storage::disk('local')->files('certificate-evidence'))->toBe([]);
+});
 
 test('staff upload community service photographs privately, re-encoded as new JPEG files under random names', function () {
     $resident = probationResident();

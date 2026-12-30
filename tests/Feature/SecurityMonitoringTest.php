@@ -17,6 +17,36 @@ function privateSecurityLog(): string
     return $path;
 }
 
+test('the activity monitor skips untouched rotated archives outside its time window', function () {
+    $path = privateSecurityLog();
+    $this->travelTo('2026-12-31 12:00:00');
+    $event = json_encode(['datetime' => now()->toIso8601String(), 'context' => ['action' => 'access.denied']]).PHP_EOL;
+    $old = dirname($path).'/security-2026-12-29.log';
+    file_put_contents($old, $event);
+    touch($old, now()->subDays(2)->timestamp);
+    file_put_contents(dirname($path).'/security-2026-12-31.log', $event);
+
+    expect(Artisan::call('security:activity', ['--minutes' => 5, '--json' => true]))->toBe(0);
+    $summary = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+    expect($summary['files_scanned'])->toBe(1);
+    expect($summary['events'])->toBe(1);
+});
+
+test('the activity monitor includes midnight crossings restored archives and undated logs', function () {
+    $path = privateSecurityLog();
+    $this->travelTo('2026-12-31 00:02:00');
+    $event = static fn (string $date): string => json_encode(['datetime' => $date, 'context' => ['action' => 'access.denied']]).PHP_EOL;
+    file_put_contents(dirname($path).'/security-2026-12-30.log', $event('2026-12-30T23:59:00+08:00').$event('2026-12-30T23:50:00+08:00'));
+    file_put_contents(dirname($path).'/security-2026-12-31.log', $event('2026-12-31T00:01:00+08:00'));
+    file_put_contents(dirname($path).'/security-2026-12-25.log', $event('2026-12-31T00:00:00+08:00'));
+    file_put_contents($path, $event('2026-12-31T00:00:30+08:00'));
+
+    expect(Artisan::call('security:activity', ['--minutes' => 5, '--json' => true]))->toBe(0);
+    $summary = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+    expect($summary['files_scanned'])->toBe(4);
+    expect($summary['events'])->toBe(4);
+});
+
 test('failed login monitoring never records credentials email tokens or the raw client address', function () {
     $path = privateSecurityLog();
 

@@ -3022,6 +3022,8 @@ let certBoardState = 'idle';
 let certBoardError = null;
 let certBoardLoadVersion = 0;
 let certBoardInFlight = null;
+let certBoardSnapshot = null;
+let certBoardRenderedElement = null;
 let certBoardSearchTimer = null;
 
 /** Convert one request from the server into the card format the board uses. */
@@ -3082,6 +3084,10 @@ async function loadCertBoard({ poll = false } = {}) {
       }));
       if (version !== certBoardLoadVersion) return;
 
+      const signature = JSON.stringify(payloads);
+      const board = document.getElementById('cert-kanban-board');
+      if (poll && certBoardState === 'ready' && signature === certBoardSnapshot && board === certBoardRenderedElement) return;
+
       CERT_REQUESTS.splice(0, CERT_REQUESTS.length, ...payloads.flatMap(payload => (payload.data || []).map(boardRequestFromServer)));
       CERT_LANES.forEach((lane, index) => { certBoardMatching[lane.id] = Number(payloads[index].total || 0); });
       certBoardCounts = payloads[0].counts || null;
@@ -3089,6 +3095,8 @@ async function loadCertBoard({ poll = false } = {}) {
       certBoardState = 'ready';
       certBoardError = null;
       renderCertKanban();
+      certBoardSnapshot = signature;
+      certBoardRenderedElement = board;
     } catch (error) {
       if (version !== certBoardLoadVersion) return;
       console.error('Certificate board refresh failed:', error);
@@ -4807,7 +4815,7 @@ function startDocumentRequestLiveRefresh() {
     if (!document.hidden && !window.SiteLiveUpdates?.isPaused()) {
       void refreshDocumentRequestsLive({ poll: true });
     }
-  }, 3000);
+  }, 15000);
   void refreshDocumentRequestsLive({ poll: true });
 }
 
@@ -5684,7 +5692,7 @@ function householdPagination(containerId, payload, callback, noun = ['household'
 
 async function loadResidentHouseholds() {
   const version = ++householdLookupVersion;
-  const query = new URLSearchParams({ search: document.getElementById('res-household-search').value.trim(), page: 1, per_page: 100 });
+  const query = new URLSearchParams({ search: document.getElementById('res-household-search').value.trim(), search_in: document.getElementById('res-household-search-in')?.value || 'identity', page: 1, per_page: 100 });
   try {
     const payload = await householdApi(`/staff/households?${query}`);
     if (version !== householdLookupVersion) return;
@@ -5698,7 +5706,7 @@ async function loadResidentHouseholds() {
     const hint = document.getElementById('res-household-hint');
     if (hint) {
       hint.hidden = payload.total <= payload.data.length;
-      hint.textContent = hint.hidden ? '' : `${adminText('Showing the first')} ${payload.data.length} ${adminText('of')} ${Number(payload.total)} ${adminText('households. Type a household number, head or address to narrow the list.')}`;
+      hint.textContent = hint.hidden ? '' : `${adminText('Showing the first')} ${payload.data.length} ${adminText('of')} ${Number(payload.total)} ${adminText('households. Choose the search field and type to narrow the list.')}`;
     }
   } catch (error) {
     if (version === householdLookupVersion) showToast(error.message, 'red');
@@ -5833,7 +5841,7 @@ async function loadManagedHouseholds(page = 1) {
   const version = ++householdListVersion;
   const list = document.getElementById('household-list');
   if (!list.querySelector?.('tbody tr:not(.workspace-state-row)')) list.innerHTML = workspaceState('Loading households...', 'loading');
-  const query = new URLSearchParams({ search: document.getElementById('household-search').value.trim(), page, per_page: 15 });
+  const query = new URLSearchParams({ search: document.getElementById('household-search').value.trim(), search_in: document.getElementById('household-search-in')?.value || 'identity', page, per_page: 15 });
   try {
     const payload = await householdApi(`/staff/households?${query}`);
     if (version !== householdListVersion) return;

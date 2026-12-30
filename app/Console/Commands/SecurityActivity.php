@@ -30,13 +30,18 @@ class SecurityActivity extends Command
         $pattern = dirname($path).'/'.pathinfo($path, PATHINFO_FILENAME).'*.'.pathinfo($path, PATHINFO_EXTENSION);
         $cutoff = now()->subMinutes($minutes)->getTimestamp();
         $actions = [];
+        $filesScanned = 0;
         foreach (glob($pattern) ?: [] as $file) {
+            if (! $this->mayContainRecentEvents($file, $path, $cutoff)) {
+                continue;
+            }
             $stream = fopen($file, 'r');
             if ($stream === false) {
                 $this->error('A security log could not be read.');
 
                 return self::FAILURE;
             }
+            $filesScanned++;
             try {
                 while (($line = fgets($stream, 16384)) !== false) {
                     $entry = json_decode($line, true);
@@ -60,7 +65,7 @@ class SecurityActivity extends Command
         }
         ksort($actions);
         $events = array_sum($actions);
-        $summary = ['window_minutes' => $minutes, 'events' => $events, 'actions' => $actions, 'threshold_reached' => $events >= $threshold,
+        $summary = ['window_minutes' => $minutes, 'events' => $events, 'actions' => $actions, 'files_scanned' => $filesScanned, 'threshold_reached' => $events >= $threshold,
             'note' => 'Repeated events from one client, route and action are sampled once per minute.'];
         if ($this->option('record-status')) {
             try {
@@ -87,5 +92,21 @@ class SecurityActivity extends Command
         }
 
         return $summary['threshold_reached'] ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function mayContainRecentEvents(string $file, string $configuredPath, int $cutoff): bool
+    {
+        $base = preg_quote(pathinfo($configuredPath, PATHINFO_FILENAME), '/');
+        $extension = preg_quote(pathinfo($configuredPath, PATHINFO_EXTENSION), '/');
+        if (preg_match('/^'.$base.'-(\d{4}-\d{2}-\d{2})\.'.$extension.'$/', basename($file), $matches) !== 1) {
+            return true;
+        }
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', $matches[1]);
+        if ($day === false || $day->format('Y-m-d') !== $matches[1]) {
+            return true;
+        }
+
+        // Rotation uses the application's timezone. Re-read recently modified archives too, in case they were restored.
+        return $day->modify('+1 day')->getTimestamp() > $cutoff || filemtime($file) >= $cutoff;
     }
 }

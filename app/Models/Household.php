@@ -34,12 +34,17 @@ class Household extends Model
     }
 
     /** @param Builder<Household> $query */
-    public function scopeMatchingSearch(Builder $query, string $search): void
+    public function scopeMatchingSearch(Builder $query, string $search, string $searchIn = 'all'): void
     {
         $search = trim($search);
-        $addressIds = (clone $query)->withoutEagerLoads()->select(['id', 'address'])->lazyById(200)
+        $addressIds = $searchIn === 'identity' ? [] : (clone $query)->withoutEagerLoads()->select(['id', 'address'])->lazyById(200)
             ->filter(fn (self $household): bool => Str::contains($household->address, $search, ignoreCase: true))
             ->pluck('id')->all();
+        if ($searchIn === 'address') {
+            $query->whereIntegerInRaw('id', $addressIds);
+
+            return;
+        }
         $query->where(function (Builder $query) use ($search, $addressIds): void {
             $term = '%'.$search.'%';
             $query->where('household_number', 'like', $term)->orWhere('household_name', 'like', $term)

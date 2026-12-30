@@ -20,11 +20,18 @@ use Illuminate\Validation\ValidationException;
  */
 class StoreCertificateEvidence
 {
+    public const MAX_DIMENSION = 2400;
+
     public function handle(UploadedFile $file, Resident $resident, AdditionalCertificateType $type, User $uploader): CertificateEvidence
     {
         $contents = (string) file_get_contents($file->getRealPath());
         $info = @getimagesizefromstring($contents);
-        $image = $info !== false && in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) ? @imagecreatefromstring($contents) : false;
+        if ($info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            throw ValidationException::withMessages(['photos' => __('Each file must be a real JPEG, PNG or WebP photograph.')]);
+        }
+        $this->ensureFitsInMemory($info[0], $info[1], strlen($contents));
+        $image = @imagecreatefromstring($contents);
+        unset($contents);
 
         if (! $image instanceof GdImage) {
             throw ValidationException::withMessages(['photos' => __('Each file must be a real JPEG, PNG or WebP photograph.')]);
@@ -34,14 +41,19 @@ class StoreCertificateEvidence
             $image = $this->applyCameraOrientation($image, $file->getRealPath());
         }
 
-        $width = imagesx($image);
-        $height = imagesy($image);
+        $sourceWidth = imagesx($image);
+        $sourceHeight = imagesy($image);
+        $scale = min(1, self::MAX_DIMENSION / max($sourceWidth, $sourceHeight));
+        $width = max(1, (int) round($sourceWidth * $scale));
+        $height = max(1, (int) round($sourceHeight * $scale));
         $canvas = imagecreatetruecolor($width, $height);
         imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
-        imagecopy($canvas, $image, 0, 0, 0, 0, $width, $height);
+        imagecopyresampled($canvas, $image, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight);
+        unset($image);
         ob_start();
         imagejpeg($canvas, null, 88);
         $jpeg = (string) ob_get_clean();
+        unset($canvas);
 
         $uuid = (string) Str::uuid();
         $path = 'certificate-evidence/'.$uuid.'.jpg';
@@ -61,6 +73,18 @@ class StoreCertificateEvidence
             'height' => $height,
             'sha256' => hash('sha256', $jpeg),
         ]);
+    }
+
+    private function ensureFitsInMemory(int $width, int $height, int $fileSize): void
+    {
+        $configuredLimit = ini_parse_quantity((string) ini_get('memory_limit'));
+        $sourcePixels = $width * $height;
+        $outputPixels = min($sourcePixels, self::MAX_DIMENSION ** 2);
+        // Allow for decoded pixels, a rotated copy, output canvas and encoder overhead before allocating any bitmap.
+        $workingMemory = (2 * $sourcePixels + $outputPixels) * 5 + 2 * $fileSize + 8 * 1024 * 1024;
+        if ($workingMemory > 256 * 1024 * 1024 || ($configuredLimit > 0 && memory_get_usage(true) + $workingMemory > $configuredLimit * 0.8)) {
+            throw ValidationException::withMessages(['photos' => __('This photograph has too many pixels for the available server memory. Resize it and upload it again.')]);
+        }
     }
 
     private function applyCameraOrientation(GdImage $image, string $path): GdImage

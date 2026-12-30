@@ -17,10 +17,10 @@ class HouseholdController extends Controller
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Resident::class);
-        $validated = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'], 'purok_id' => ['nullable', 'integer', Rule::exists('puroks', 'id')]]);
+        $validated = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'search_in' => ['nullable', Rule::in(['all', 'identity', 'address'])], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'], 'purok_id' => ['nullable', 'integer', Rule::exists('puroks', 'id')]]);
         $households = Household::query()->with(['head', 'purok'])->withCount('members')
             ->when($validated['purok_id'] ?? null, fn (Builder $query, int $id) => $query->where('purok_id', $id))
-            ->when($validated['search'] ?? null, fn (Builder $query, string $search) => $query->matchingSearch($search))
+            ->when($validated['search'] ?? null, fn (Builder $query, string $search) => $query->matchingSearch($search, $validated['search_in'] ?? 'all'))
             ->orderBy('id')->paginate((int) ($validated['per_page'] ?? 15));
         $households->through(fn (Household $household): array => $household->summary());
 

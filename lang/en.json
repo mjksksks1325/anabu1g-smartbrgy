@@ -2420,5 +2420,10 @@
     "Residency verified by staff": "Residency verified by staff",
     "First-time jobseeker eligibility confirmed by staff": "First-time jobseeker eligibility confirmed by staff",
     "Signed Oath of Undertaking confirmed by staff": "Signed Oath of Undertaking confirmed by staff",
-    "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview.": "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview."
+    "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview.": "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview.",
+    "This photograph has too many pixels for the available server memory. Resize it and upload it again.": "This photograph has too many pixels for the available server memory. Resize it and upload it again.",
+    "Search in": "Search in",
+    "Household number, family or head name": "Household number, family or head name",
+    "All household details": "All household details",
+    "households. Choose the search field and type to narrow the list.": "households. Choose the search field and type to narrow the list."
 }

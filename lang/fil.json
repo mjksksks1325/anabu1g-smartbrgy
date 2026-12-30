@@ -2588,5 +2588,10 @@
     "Residency verified by staff": "Naberipika ng kawani ang paninirahan",
     "First-time jobseeker eligibility confirmed by staff": "Nakumpirma ng kawani ang pagiging kwalipikadong first-time jobseeker",
     "Signed Oath of Undertaking confirmed by staff": "Nakumpirma ng kawani ang pirmadong Oath of Undertaking",
-    "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview.": "Gamitin ang beripikadong petsa ng aktuwal na pagsisimula ng paninirahan sa Anabu I-G, hindi ang petsa ng paggawa ng rekord. Kailangan ang hindi bababa sa anim na buwan. Awtomatikong kinukuwenta ang mga taon at buwan sa preview ng sertipiko."
+    "Use the verified date the resident actually started living in Anabu I-G, not the record creation date. At least six months is required. Years and months are calculated automatically on the certificate preview.": "Gamitin ang beripikadong petsa ng aktuwal na pagsisimula ng paninirahan sa Anabu I-G, hindi ang petsa ng paggawa ng rekord. Kailangan ang hindi bababa sa anim na buwan. Awtomatikong kinukuwenta ang mga taon at buwan sa preview ng sertipiko.",
+    "This photograph has too many pixels for the available server memory. Resize it and upload it again.": "Masyadong malaki ang sukat ng larawang ito para sa memory ng server. Paliitin ang larawan at i-upload muli.",
+    "Search in": "Maghanap sa",
+    "Household number, family or head name": "Numero ng sambahayan, pangalan ng pamilya o pinuno",
+    "All household details": "Lahat ng detalye ng sambahayan",
+    "households. Choose the search field and type to narrow the list.": "sambahayan. Piliin ang uri ng paghahanap at mag-type upang paliitin ang listahan."
 }

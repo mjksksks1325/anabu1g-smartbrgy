@@ -769,6 +769,8 @@
     <div class="form-group">
       <label class="form-label" for="res-household-search">Find household by number, head or address</label>
       <input class="form-input" id="res-household-search" autocomplete="off" maxlength="100" oninput="searchResidentHouseholds()" placeholder="HH-000001, name or address"/>
+      <label class="form-label" for="res-household-search-in">{{ __('Search in') }}</label>
+      <select class="form-input" id="res-household-search-in" onchange="searchResidentHouseholds()"><option value="identity">{{ __('Household number, family or head name') }}</option><option value="address">{{ __('Address') }}</option><option value="all">{{ __('All household details') }}</option></select>
     </div>
     <div class="form-group">
       <label class="form-label" for="res-household-id">Household Number (optional)</label>
@@ -848,6 +850,7 @@
     <div id="household-browser">
       <div class="household-browser-toolbar">
         <div class="form-group"><label class="form-label" for="household-search">Search by household name, number, head or address</label><input class="form-input" id="household-search" type="search" autocomplete="off" maxlength="100" oninput="searchHouseholdManagement()"/></div>
+        <div class="form-group"><label class="form-label" for="household-search-in">{{ __('Search in') }}</label><select class="form-input" id="household-search-in" onchange="searchHouseholdManagement()"><option value="identity">{{ __('Household number, family or head name') }}</option><option value="address">{{ __('Address') }}</option><option value="all">{{ __('All household details') }}</option></select></div>
         <button type="button" data-action-permission="households.create" class="btn btn-green btn-sm" onclick="newManagedHousehold(this)">Create household</button>
       </div>
       <div id="household-list" aria-live="polite"></div>

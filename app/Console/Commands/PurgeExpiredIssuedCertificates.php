@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\CertificateType;
 use App\Models\CertificateEvidence;
 use App\Models\IssuedCertificate;
 use Illuminate\Console\Command;
@@ -12,17 +13,30 @@ class PurgeExpiredIssuedCertificates extends Command
 {
     protected $signature = 'certificates:purge-expired {--dry-run : Report expired certificates without deleting them}';
 
-    protected $description = 'Delete expired issued certificates and their stored QR/photo files while preserving request history';
+    protected $description = 'Clean expired certificate files while preserving request history and First Time Jobseeker issuance records';
 
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');
         $purgedCount = 0;
+        $jobseekerFilesCleaned = 0;
 
         // Revoked certificates are kept as a record of the revocation.
-        IssuedCertificate::query()->whereNull('revoked_at')->chunkById(100, function (Collection $certificates) use (&$purgedCount, $dryRun): void {
+        IssuedCertificate::query()->whereNull('revoked_at')->chunkById(100, function (Collection $certificates) use (&$purgedCount, &$jobseekerFilesCleaned, $dryRun): void {
             foreach ($certificates as $certificate) {
                 if (! $certificate->isExpired()) {
+                    continue;
+                }
+
+                if ($certificate->certificate_type === CertificateType::FirstTimeJobseeker->value) {
+                    if ($certificate->qr_code_path !== null || $certificate->photo_path !== null) {
+                        $jobseekerFilesCleaned++;
+                        if (! $dryRun) {
+                            $this->deleteCertificateFiles($certificate);
+                            $certificate->forceFill(['qr_code_path' => null, 'photo_path' => null])->save();
+                        }
+                    }
+
                     continue;
                 }
 
@@ -50,6 +64,7 @@ class PurgeExpiredIssuedCertificates extends Command
         $this->info($dryRun
             ? 'Expired certificates that would be deleted: '.$purgedCount
             : 'Expired certificates deleted: '.$purgedCount);
+        $this->info(($dryRun ? 'Expired First Time Jobseeker files that would be cleaned: ' : 'Expired First Time Jobseeker files cleaned: ').$jobseekerFilesCleaned.'. Issuance records are retained for once-only checks.');
 
         return self::SUCCESS;
     }
