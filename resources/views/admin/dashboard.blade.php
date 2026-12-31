@@ -203,12 +203,12 @@
         <button type="button" class="status-pill active" aria-pressed="true" data-resident-status="" onclick="filterResidentStatus('',this)">All</button>
         <button type="button" class="status-pill" aria-pressed="false" data-resident-status="active" onclick="filterResidentStatus('Active',this)">Active</button>
         <button type="button" class="status-pill" aria-pressed="false" data-resident-status="inactive" onclick="filterResidentStatus('Inactive',this)">Inactive</button>
-        <button type="button" class="status-pill" aria-pressed="false" data-resident-status="senior" onclick="filterResidentStatus('Senior',this)">Senior Citizens</button>
         <button type="button" class="status-pill" aria-pressed="false" data-resident-status="archived" onclick="filterResidentStatus('Archived',this)">Archived</button>
         <button type="button" class="status-pill" aria-pressed="false" data-resident-status="incomplete" onclick="filterResidentStatus('Incomplete',this)">{{ __('Missing certificate details') }}</button>
         <label class="resident-group-select" for="resident-group-filter"><span>Special group</span>
           <select class="form-input" id="resident-group-filter" onchange="filterResidentSpecialGroup(this.value)">
             <option value="">All special groups</option>
+            <option value="Senior Citizen">Senior Citizens</option>
             @foreach(['PWD' => 'Persons w/ Disability', 'Solo Parent' => 'Solo Parents', 'Indigenous People' => 'Indigenous People', '4Ps Beneficiary' => '4Ps Beneficiaries', 'Teenage Mother' => 'Teenage Mothers', 'Out-of-School Youth' => 'Out-of-School Youth', 'Unemployed Adult' => 'Unemployed Adults', 'Malnourished Child' => 'Malnourished Children'] as $group => $label)
             <option value="{{ $group }}">{{ $label }}</option>
             @endforeach

@@ -5140,7 +5140,8 @@ function filterResidentStatus(value) {
 }
 
 function filterResidentSpecialGroup(group) {
-  residentSpecialGroupFilter = SPECIAL_GROUP_META[group] && group !== 'Senior Citizen' ? group : '';
+  if (residentStatusFilter === 'Senior') residentStatusFilter = '';
+  residentSpecialGroupFilter = SPECIAL_GROUP_META[group] ? group : '';
   renderResidentGroupFilter();
   loadResidents(1);
 }
@@ -5156,7 +5157,7 @@ function exportResidents() {
 
 function renderResidentGroupFilter() {
   const select = document.getElementById('resident-group-filter');
-  if (select) select.value = residentSpecialGroupFilter;
+  if (select) select.value = residentSpecialGroupFilter || (residentStatusFilter === 'Senior' ? 'Senior Citizen' : '');
   document.querySelectorAll('#screen-records .status-bar > .status-pill').forEach(pill => {
     const status = pill.dataset.residentStatus ?? '';
     const active = status === ''

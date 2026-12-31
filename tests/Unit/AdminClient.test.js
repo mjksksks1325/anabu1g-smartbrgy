@@ -1305,7 +1305,7 @@ test('special group cards open filtered resident records and the All button clea
 
   const groupSelect = { value: '' };
   fields.set('resident-group-filter', groupSelect);
-  const statusPills = ['', 'Active', 'Senior'].map(value => {
+  const statusPills = ['', 'Active'].map(value => {
     const item = { value, dataset: { residentStatus: value.toLowerCase() }, classes: new Set(), getAttribute: () => `filterResidentStatus('${value}',this)` };
     item.classList = { toggle: (name, on) => (on ? item.classes.add(name) : item.classes.delete(name)), remove: name => item.classes.delete(name), add: name => item.classes.add(name) };
     return item;
@@ -1335,7 +1335,7 @@ test('special group cards open filtered resident records and the All button clea
   params = new URL(requested[2], 'http://localhost').searchParams;
   assert.equal(params.get('status'), 'senior');
   assert.equal(params.has('special_group'), false);
-  assert.equal(statusPills[2].classes.has('active'), true);
+  assert.equal(groupSelect.value, 'Senior Citizen');
 });
 
 test('add purok shows a missing name on its own field instead of a notification', async () => {
@@ -1433,6 +1433,26 @@ test('the special group dropdown combines with the selected status', async () =>
   assert.equal(params.get('status'), 'inactive');
   assert.equal(params.get('special_group'), 'Solo Parent');
   assert.equal(fields.get('resident-group-filter').value, 'Solo Parent');
+});
+
+test('senior citizens remain selectable with a status and legacy senior links do not leave a hidden status filter', async () => {
+  const { context, fields } = await client();
+  fields.set('resident-group-filter', { value: '' });
+  const requested = [];
+  context.fetch = async url => { requested.push(url); return { ok: false, json: async () => ({ message: 'stop' }) }; };
+  context.filterResidentStatus('Inactive');
+  context.filterResidentSpecialGroup('Senior Citizen');
+  let params = new URL(requested.at(-1), 'http://localhost').searchParams;
+  assert.equal(params.get('status'), 'inactive');
+  assert.equal(params.get('special_group'), 'Senior Citizen');
+  assert.equal(fields.get('resident-group-filter').value, 'Senior Citizen');
+
+  context.filterResidentStatus('Senior');
+  context.filterResidentSpecialGroup('PWD');
+  params = new URL(requested.at(-1), 'http://localhost').searchParams;
+  assert.equal(params.has('status'), false);
+  assert.equal(params.get('special_group'), 'PWD');
+  assert.equal(fields.get('resident-group-filter').value, 'PWD');
 });
 
 test('resident contact numbers accept only 09 plus 9 digits or +639 plus 9 digits', async () => {
