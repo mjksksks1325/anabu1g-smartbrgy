@@ -14,6 +14,7 @@
 @section('content')
 <div class="rp-home" data-resident-private>
     <div class="rp-home-main">
+        @include('portal.partials.request-holds', ['requestHolds' => $requestHolds])
         @if($attentionRequests->isNotEmpty() || ! $resident->has_photo)
             <section class="rp-attention" aria-labelledby="attention-title">
                 <h2 id="attention-title"><span data-portal-i18n="Kailangan ng pansin">{{ __('Kailangan ng pansin') }}</span></h2>

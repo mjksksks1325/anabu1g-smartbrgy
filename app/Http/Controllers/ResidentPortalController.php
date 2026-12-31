@@ -94,6 +94,7 @@ class ResidentPortalController extends Controller
 
         return view('portal.dashboard', [
             'resident' => $resident,
+            'requestHolds' => app(CheckRequestRestrictions::class)->allActive($resident)->map->residentNotice(),
             'statusCounts' => $resident->documentRequests()->toBase()->selectRaw('status, count(*) as aggregate')->groupBy('status')->pluck('aggregate', 'status'),
             'attentionRequests' => $resident->documentRequests()
                 ->where(fn ($query) => $query

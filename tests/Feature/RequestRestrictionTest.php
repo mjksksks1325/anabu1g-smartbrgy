@@ -7,6 +7,7 @@ use App\Models\BarangayProtectionOrder;
 use App\Models\Incident;
 use App\Models\ResidentRequestRestriction;
 use App\Models\User;
+use App\PortalLocalization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -18,11 +19,73 @@ function phaseThreeDocument(string $type = 'Barangay Clearance'): array
 {
     return ['document_type' => $type, 'purpose' => 'Personal requirements'];
 }
+
+it('shows reviewed document holds on the resident dashboard without confidential case information', function (string $locale, string $message) {
+    $this->travelTo('2026-12-31 09:00:00');
+    $account = User::factory()->resident()->create();
+    $case = Incident::factory()->create([
+        'respondent_resident_id' => $account->resident_id, 'is_sensitive' => true, 'incident_type' => 'VAWC',
+        'incident_number' => 'INC-CONFIDENTIAL-CASE', 'complainant_name' => 'Confidential case party',
+        'details' => 'Confidential case allegations',
+    ]);
+    ResidentRequestRestriction::factory()->reviewed()->create([
+        'resident_id' => $account->resident_id, 'incident_id' => $case->id,
+        'affected_document_type' => 'Barangay Clearance', 'resident_visible_reason' => 'Please bring your reference slip to the Barangay Hall.',
+        'reason_category' => 'Confidential reason category', 'internal_reason' => 'Confidential restriction findings',
+        'ends_at' => '2027-01-10 17:00:00', 'next_review_at' => '2027-01-05 09:00:00',
+    ]);
+    ResidentRequestRestriction::factory()->reviewed()->create(['resident_id' => $account->resident_id]);
+    ResidentRequestRestriction::factory()->reviewed()->create(['resident_visible_reason' => 'Another resident private message']);
+
+    $response = $this->withCookie(PortalLocalization::COOKIE, $locale)->actingAs($account, 'resident')
+        ->get(route('portal.dashboard'))->assertOk()->assertHeader('Cache-Control');
+    $response->assertSee('id="request-holds-title"', false)->assertSee($message)
+        ->assertSee('Please bring your reference slip to the Barangay Hall.')
+        ->assertSee('Barangay Clearance')->assertSee('January 10, 2027 5:00 PM')->assertSee('January 5, 2027 9:00 AM')
+        ->assertDontSee('INC-CONFIDENTIAL-CASE')->assertDontSee('Confidential case party')
+        ->assertDontSee('Confidential case allegations')->assertDontSee('Confidential reason category')
+        ->assertDontSee('Confidential restriction findings')->assertDontSee('Another resident private message');
+    $document = new DOMDocument;
+    @$document->loadHTML($response->getContent());
+    $items = (new DOMXPath($document))->query('//section[@aria-labelledby="request-holds-title"]//li');
+    expect($items)->toHaveCount(2);
+})->with([
+    'English' => ['en', 'Please contact the Barangay Hall about the affected document requests.'],
+    'Filipino' => ['fil', 'Mangyaring makipag-ugnayan sa Barangay Hall tungkol sa mga apektadong document request.'],
+]);
+
+it('omits pending unreviewed future lifted and expired holds from the resident dashboard', function (array $attributes) {
+    $this->travelTo('2026-12-31 09:00:00');
+    $account = User::factory()->resident()->create();
+    ResidentRequestRestriction::factory()->reviewed()->create([
+        'resident_id' => $account->resident_id, 'resident_visible_reason' => 'Hidden hold message', ...$attributes,
+    ]);
+    $this->actingAs($account, 'resident')->get(route('portal.dashboard'))->assertOk()
+        ->assertDontSee('id="request-holds-title"', false)->assertDontSee('Hidden hold message');
+})->with([
+    'pending' => [['status' => 'pending_review']],
+    'missing reviewer' => [['reviewed_by' => null]],
+    'missing review time' => [['reviewed_at' => null]],
+    'future' => [['starts_at' => '2027-01-01 09:00:00']],
+    'lifted' => [['status' => 'lifted']],
+    'expired' => [['ends_at' => '2026-12-30 09:00:00']],
+]);
+
+it('escapes staff messages in dashboard hold notices', function () {
+    $account = User::factory()->resident()->create();
+    $script = '<script>alert("notice")</script>';
+    ResidentRequestRestriction::factory()->reviewed()->create(['resident_id' => $account->resident_id, 'resident_visible_reason' => $script]);
+
+    $this->actingAs($account, 'resident')->get(route('portal.dashboard'))->assertOk()
+        ->assertSee($script)->assertDontSee($script, false);
+});
+
 it('does not block resident requests merely because a linked incident or BPO exists', function () {
     $account = User::factory()->resident()->create();
     $incident = Incident::factory()->create(['status' => 'open', 'respondent_resident_id' => $account->resident_id]);
     BarangayProtectionOrder::factory()->create(['incident_id' => $incident->id, 'respondent_resident_id' => $account->resident_id]);
     $this->actingAs($account, 'resident')->postJson(route('portal.request.store'), phaseThreeDocument())->assertOk()->assertJsonPath('success', true);
+    $this->get(route('portal.dashboard'))->assertOk()->assertDontSee('id="request-holds-title"', false);
     $this->assertDatabaseCount('document_requests', 1);
 });
 it('requires explicit authorized review before activating a restriction and preserves lifting history', function () {
@@ -32,13 +95,16 @@ it('requires explicit authorized review before activating a restriction and pres
     $this->actingAs($admin, 'web')->postJson(route('staff.request-restrictions.store'), phaseThreeRestriction($account->resident_id, ['incident_id' => $case->id, 'affected_document_type' => 'Barangay Clearance']))->assertCreated()->assertJsonPath('restriction.status', 'pending_review')->assertJsonPath('restriction.reviewed_at', null);
     $restriction = ResidentRequestRestriction::query()->sole();
     $this->actingAs($account, 'resident')->postJson(route('portal.request.store'), phaseThreeDocument())->assertOk();
+    $this->get(route('portal.dashboard'))->assertOk()->assertDontSee('id="request-holds-title"', false);
     $captain = User::factory()->create(['role' => 'captain']);
     $this->actingAs($captain, 'web')->postJson(route('staff.request-restrictions.review', $restriction))->assertOk()->assertJsonPath('restriction.reviewed_by', $captain->id);
     $response = $this->actingAs($account, 'resident')->postJson(route('portal.request.store'), phaseThreeDocument());
     $response->assertUnprocessable()->assertJsonValidationErrors('document_type')->assertSee(ResidentRequestRestriction::MESSAGE)->assertDontSee('Confidential reviewed allegations')->assertDontSee('Reviewed case decision');
+    $this->get(route('portal.dashboard'))->assertOk()->assertSee('id="request-holds-title"', false);
     $this->postJson(route('portal.request.store'), phaseThreeDocument('Certificate of Residency'))->assertOk();
     $this->actingAs($admin, 'web')->postJson(route('staff.request-restrictions.lift', $restriction), ['lift_reason' => 'Decision lifted after review'])->assertOk();
     $this->actingAs($account, 'resident')->postJson(route('portal.request.store'), phaseThreeDocument())->assertOk();
+    $this->get(route('portal.dashboard'))->assertOk()->assertDontSee('id="request-holds-title"', false);
     $this->assertDatabaseHas('resident_request_restrictions', ['id' => $restriction->id, 'status' => 'lifted', 'lifted_by' => $admin->id]);
     expect($restriction->fresh()->lift_reason)->toBe('Decision lifted after review');
     expect($restriction->fresh()->getRawOriginal('lift_reason'))->not->toBe('Decision lifted after review');
