@@ -576,7 +576,8 @@ body[data-personnel-layout="admin"] .modal .modal-header + .form-section-heading
 #app.admin-interface { --sex-male: #2563eb; --sex-female: #db2777; }
 body:not(.light-mode) #app.admin-interface { --sex-male: #7aa7ff; --sex-female: #f27ab6; }
 #app.admin-interface .demo-insights { align-items: stretch; }
-#app.admin-interface .age-distribution-list { display: flex; flex-direction: column; gap: 14px; }
+#app.admin-interface .demo-insights > .card { display: flex; flex-direction: column; }
+#app.admin-interface .age-distribution-list { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 14px; }
 #app.admin-interface .age-bar-item { grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 92px; gap: 12px; }
 #app.admin-interface .age-bar-label { color: var(--staff-ink); font-size: 13px; font-weight: 600; }
 #app.admin-interface .age-bar-track { height: 14px; overflow: hidden; border-radius: 7px; background: var(--staff-row); }

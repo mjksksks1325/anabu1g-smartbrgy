@@ -7,6 +7,10 @@ test('demographic insight cards stretch to the same row height', function () {
     preg_match('/#app\.admin-interface \.demo-insights\s*\{([^}]+)\}/', $styles, $matches);
 
     expect($matches[1])->toContain('align-items: stretch;');
+    preg_match('/#app\.admin-interface \.demo-insights > \.card\s*\{([^}]+)\}/', $styles, $card);
+    expect($card[1])->toContain('display: flex;', 'flex-direction: column;');
+    preg_match('/#app\.admin-interface \.age-distribution-list\s*\{([^}]+)\}/', $styles, $content);
+    expect($content[1])->toContain('flex: 1;', 'justify-content: space-between;', 'gap: 14px;');
 });
 
 test('Staff shows a solid rounded orange rail even without menu overflow', function () {
