@@ -2,6 +2,13 @@
 
 use App\Models\Resident;
 
+test('demographic insight cards stretch to the same row height', function () {
+    $styles = file_get_contents(dirname(__DIR__, 2).'/public/css/staff-theme.css');
+    preg_match('/#app\.admin-interface \.demo-insights\s*\{([^}]+)\}/', $styles, $matches);
+
+    expect($matches[1])->toContain('align-items: stretch;');
+});
+
 test('Staff shows a solid rounded orange rail even without menu overflow', function () {
     $styles = file_get_contents(dirname(__DIR__, 2).'/public/css/government.css');
 
